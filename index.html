@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MECHANICAL MONITORING</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .form-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .form-card:focus-within {
+      border-color: #3b82f6;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
+    }
+    .fade-slide-in {
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    /* Custom scrollbar for code block */
+    pre::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    pre::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="activity" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">MECHANICAL MONITORING</h1>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+            <span id="syncStatusText" class="truncate">Mode Lokal (Belum terhubung ke Spreadsheet)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnViewForm" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200 transition">
+          Form
+        </button>
+        <button id="btnViewAdmin" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4 text-slate-500"></i>
+          <span>Admin</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== FORM VIEW ==================== -->
+    <section id="formView" class="space-y-4">
+      <!-- Google Form Style Header Card -->
+      <div class="form-card overflow-hidden">
+        <div class="h-2.5 bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500"></div>
+        <div class="p-5 sm:p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">MECHANICAL MONITORING</h2>
+              <p class="text-sm text-slate-600 mt-1">Formulir pengecekan harian unit mekanikal dengan Choice Limiter otomatis &amp; penyimpanan foto ke Google Drive.</p>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-right shrink-0">
+              <div class="text-[11px] uppercase tracking-wider font-semibold text-slate-500">Sisa Unit Tersedia</div>
+              <div id="remainingCountBadge" class="text-base font-bold text-blue-600">0 / 0</div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span class="text-red-500 font-medium">* Wajib diisi</span>
+            <button id="btnRefreshSync" type="button" class="inline-flex items-center gap-1 text-blue-600 hover:text-blue-700 font-medium">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Sinkronkan Pilihan</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <form id="monitoringForm" class="space-y-4" novalidate>
+        <!-- 1. NAMA -->
+        <div class="form-card p-5">
+          <label for="inputNama" class="block text-sm font-semibold text-slate-800 mb-2">
+            NAMA <span class="text-red-500">*</span>
+          </label>
+          <div class="relative">
+            <select id="inputNama" required class="w-full appearance-none rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+              <option value="">-- Pilih Nama Petugas --</option>
+              <option value="Nana Mardiana">Nana Mardiana</option>
+              <option value="M Raka Setiadi">M Raka Setiadi</option>
+              <option value="Nurohim">Nurohim</option>
+              <option value="Moh Rohmat">Moh Rohmat</option>
+              <option value="Sri Hikmatul Fazriyah">Sri Hikmatul Fazriyah</option>
+              <option value="Rosadi Munawar">Rosadi Munawar</option>
+              <option value="Ahmad Sopyan">Ahmad Sopyan</option>
+              <option value="Nurul Fajriyyah">Nurul Fajriyyah</option>
+              <option value="M Ariyadi">M Ariyadi</option>
+              <option value="Pratiwi Widyaningsih">Pratiwi Widyaningsih</option>
+              <option value="Fajar Kurnianto">Fajar Kurnianto</option>
+              <option value="Seno Peksi Jiwantoro">Seno Peksi Jiwantoro</option>
+              <option value="Erwin Mahendra">Erwin Mahendra</option>
+              <option value="Adam Dharmawan Herlambang">Adam Dharmawan Herlambang</option>
+              <option value="Casmita">Casmita</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- 2. TANGGAL & 3. WAKTU -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="form-card p-5">
+            <label for="inputTanggal" class="block text-sm font-semibold text-slate-800 mb-2">
+              TANGGAL <span class="text-red-500">*</span>
+            </label>
+            <div class="relative flex items-center">
+              <span class="absolute left-3 text-slate-400 pointer-events-none flex items-center">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+              </span>
+              <input id="inputTanggal" type="date" required class="w-full rounded-lg border border-slate-300 bg-white pl-10 pr-3 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+            </div>
+          </div>
+
+          <div class="form-card p-5">
+            <label for="inputWaktuJam" class="block text-sm font-semibold text-slate-800 mb-2">
+              WAKTU (24 Jam) <span class="text-red-500">*</span>
+            </label>
+            <div class="flex items-center gap-2">
+              <div class="relative flex-1 flex items-center">
+                <span class="absolute left-3 text-slate-400 pointer-events-none flex items-center">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </span>
+                <select id="inputWaktuJam" required aria-label="Jam (24 Jam)" class="w-full appearance-none rounded-lg border border-slate-300 bg-white pl-9 pr-7 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"></select>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              </div>
+              <span class="text-slate-500 font-bold text-base">:</span>
+              <div class="relative flex-1 flex items-center">
+                <select id="inputWaktuMenit" required aria-label="Menit" class="w-full appearance-none rounded-lg border border-slate-300 bg-white px-3 pr-7 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"></select>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              </div>
+              <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-1 rounded">WIB</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. UNIT -->
+        <div class="form-card p-5">
+          <label for="inputUnit" class="block text-sm font-semibold text-slate-800 mb-2">
+            UNIT <span class="text-red-500">*</span>
+          </label>
+          <p class="text-xs text-slate-500 mb-2.5">Pilih jenis unit untuk menampilkan pilihan Area &amp; Kode Lokasi Area secara otomatis.</p>
+          <div class="relative">
+            <select id="inputUnit" required class="w-full appearance-none rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+              <option value="">-- Pilih Unit --</option>
+              <option value="ESCALATOR">ESCALATOR</option>
+              <option value="LIFT">LIFT</option>
+              <option value="ATD">ATD</option>
+              <option value="TRAVELATOR">TRAVELATOR</option>
+              <option value="GARBARATA">GARBARATA</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- 5. KOTAK DIALOG OTOMATIS: AREA (Muncul setelah UNIT dipilih) -->
+        <div id="areaSection" class="form-card p-5 hidden fade-slide-in border-l-4 border-l-blue-600">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <label class="block text-sm font-semibold text-slate-800">
+              AREA (<span id="selectedUnitLabel" class="text-blue-600"></span>) <span class="text-red-500">*</span>
+            </label>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">Pilihan Ganda</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="areaRadioGroup"></div>
+        </div>
+
+        <!-- 6. KOTAK DIALOG OTOMATIS: KODE LOKASI AREA (Choice Limiter) -->
+        <div id="lokasiSection" class="form-card p-5 hidden fade-slide-in border-l-4 border-l-indigo-600">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <label for="inputLokasi" class="block text-sm font-semibold text-slate-800">
+              KODE LOKASI AREA (<span id="selectedAreaLabel" class="text-indigo-600"></span>) <span class="text-red-500">*</span>
+            </label>
+            <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 flex items-center gap-1">
+              <i data-lucide="filter" class="w-3 h-3"></i> Choice Limiter Aktif
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 mb-3">Pilihan yang sudah disubmit akan otomatis hilang dari daftar.</p>
+          <div class="relative">
+            <select id="inputLokasi" class="w-full appearance-none rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+              <option value="">-- Pilih Kode Lokasi Area --</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+          <div id="emptyLokasiNotice" class="hidden mt-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+            <span>Semua Kode Lokasi Area untuk unit &amp; terminal ini sudah selesai dicek. Hubungi Admin jika perlu reset ulang.</span>
+          </div>
+        </div>
+
+        <!-- 7. PERTANYAAN KONDISI, KETERANGAN & BUKTI PENGECEKAN (Muncul setelah Kode Lokasi Area dipilih) -->
+        <div id="kondisiSection" class="space-y-4 hidden fade-slide-in">
+          <!-- KONDISI -->
+          <div class="form-card p-5 border-l-4 border-l-emerald-600">
+            <label for="inputKondisi" class="block text-sm font-semibold text-slate-800 mb-2">
+              KONDISI <span class="text-red-500">*</span>
+            </label>
+            <div class="relative">
+              <select id="inputKondisi" class="w-full appearance-none rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 pr-10 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20">
+                <option value="">-- Pilih Kondisi Unit --</option>
+                <option value="NORMAL">NORMAL</option>
+                <option value="ERROR">ERROR</option>
+                <option value="OFF">OFF</option>
+                <option value="UNDER MAINTENANCE">UNDER MAINTENANCE</option>
+              </select>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            </div>
+          </div>
+
+          <!-- KETERANGAN -->
+          <div class="form-card p-5">
+            <label for="inputKeterangan" class="block text-sm font-semibold text-slate-800 mb-2">
+              KETERANGAN <span class="text-red-500">*</span>
+            </label>
+            <textarea id="inputKeterangan" rows="3" placeholder="Tuliskan catatan kondisi atau temuan di lapangan..." class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"></textarea>
+          </div>
+
+          <!-- BUKTI PENGECEKAN (INPUT FOTO) -->
+          <div class="form-card p-5">
+            <label class="block text-sm font-semibold text-slate-800 mb-1">
+              BUKTI PENGECEKAN <span class="text-red-500">*</span>
+            </label>
+            <p class="text-xs text-slate-500 mb-3">Upload foto bukti pengecekan. Foto akan otomatis masuk ke Google Drive dan link-nya tercatat di Spreadsheet.</p>
+
+            <div id="fotoDropzone" class="space-y-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label for="inputFotoKamera" class="flex flex-col items-center justify-center border-2 border-dashed border-blue-300 bg-blue-50/30 rounded-xl p-4 cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition text-center">
+                  <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-2">
+                    <i data-lucide="camera" class="w-5 h-5"></i>
+                  </div>
+                  <span class="text-sm font-semibold text-slate-800">Ambil Foto Langsung</span>
+                  <span class="text-[11px] text-slate-500 mt-0.5">Buka kamera HP</span>
+                  <input id="inputFotoKamera" type="file" accept="image/*" capture="environment" class="hidden" />
+                </label>
+
+                <label for="inputFoto" class="flex flex-col items-center justify-center border-2 border-dashed border-indigo-300 bg-indigo-50/30 rounded-xl p-4 cursor-pointer hover:border-indigo-500 hover:bg-indigo-50 transition text-center">
+                  <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mb-2">
+                    <i data-lucide="image" class="w-5 h-5"></i>
+                  </div>
+                  <span class="text-sm font-semibold text-slate-800">Pilih dari Galeri</span>
+                  <span class="text-[11px] text-slate-500 mt-0.5">Ambil foto tersimpan</span>
+                  <input id="inputFoto" type="file" accept="image/*" class="hidden" />
+                </label>
+              </div>
+              <p class="text-[11px] text-slate-400 text-center">Format JPG, PNG, WEBP (otomatis dikompresi agar upload cepat)</p>
+            </div>
+
+            <div id="fotoPreviewContainer" class="hidden mt-3 relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+              <img id="fotoPreviewImg" src="" alt="Preview Bukti Pengecekan" class="w-full max-h-64 object-contain mx-auto" />
+              <div class="p-2.5 bg-white border-t border-slate-200 flex items-center justify-between gap-2 text-xs">
+                <span id="fotoFileName" class="text-slate-600 truncate font-medium"></span>
+                <button type="button" id="btnRemoveFoto" class="text-red-600 hover:text-red-700 font-semibold shrink-0 flex items-center gap-1">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submit & Reset Form Row -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button type="button" id="btnClearForm" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:text-slate-800 hover:bg-slate-200/60 rounded-lg transition">
+            Kosongkan Formulir
+          </button>
+          <button type="submit" id="btnSubmit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>KIRIM SUBMIT</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== ADMIN VIEW ==================== -->
+    <section id="adminView" class="hidden space-y-5">
+      <!-- Admin Auth Gate -->
+      <div id="adminLoginCard" class="form-card p-6 max-w-md mx-auto mt-6">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-10 h-10 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+            <i data-lucide="lock" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Akses Admin</h2>
+            <p class="text-xs text-slate-500">Masukkan PIN Admin untuk reset pilihan &amp; atur Spreadsheet.</p>
+          </div>
+        </div>
+        <form id="adminLoginForm" class="space-y-3">
+          <div>
+            <label for="inputAdminPin" class="block text-xs font-semibold text-slate-700 mb-1">PIN Admin (Default: 1234)</label>
+            <input id="inputAdminPin" type="password" inputmode="numeric" placeholder="Masukkan PIN..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">
+            Masuk Panel Admin
+          </button>
+        </form>
+      </div>
+
+      <!-- Admin Dashboard (Unlocked) -->
+      <div id="adminDashboard" class="hidden space-y-5">
+        <!-- Admin Header & Quick Actions -->
+        <div class="form-card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Panel Admin — Mechanical Monitoring</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Kelola Choice Limiter, sinkronisasi Google Sheets/Drive, dan rekap data.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnResetAllChoices" type="button" class="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs sm:text-sm font-semibold rounded-lg transition flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>Reset Ulang Semua Pilihan</span>
+            </button>
+            <button id="btnAdminLogout" type="button" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium rounded-lg transition">
+              Kunci Admin
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Tabs -->
+        <div class="flex border-b border-slate-200 gap-4 text-sm font-medium overflow-x-auto">
+          <button type="button" data-admin-tab="tabLogs" class="admin-tab-btn pb-2.5 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap">
+            Rekap Data &amp; Choice Limiter
+          </button>
+          <button type="button" data-admin-tab="tabSheets" class="admin-tab-btn pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            Koneksi Google Sheets &amp; Drive
+          </button>
+          <button type="button" data-admin-tab="tabSettings" class="admin-tab-btn pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap">
+            Kelola Daftar Unit &amp; PIN
+          </button>
+        </div>
+
+        <!-- TAB 1: Rekap Data & Choice Limiter -->
+        <div id="tabLogs" class="space-y-4">
+          <!-- Choice Limiter Status Summary -->
+          <div class="form-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 class="text-sm font-bold text-slate-800">Status Choice Limiter (Unit Terpakai)</h3>
+              <span id="usedCountText" class="text-xs font-semibold text-slate-500">0 unit sudah disubmit</span>
+            </div>
+            <div id="usedChoicesChips" class="flex flex-wrap gap-2 text-xs">
+              <span class="text-slate-400 italic">Belum ada unit yang disubmit.</span>
+            </div>
+          </div>
+
+          <!-- Submitted Records Table -->
+          <div class="form-card overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <h3 class="text-sm font-bold text-slate-800">Riwayat Submit Lokal</h3>
+              <div class="flex items-center gap-2">
+                <button id="btnExportCsv" type="button" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Export CSV</span>
+                </button>
+                <button id="btnClearLogs" type="button" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-lg transition">
+                  Hapus Riwayat Lokal
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase tracking-wider">
+                    <th class="py-3 px-4 font-semibold">Waktu</th>
+                    <th class="py-3 px-4 font-semibold">Nama</th>
+                    <th class="py-3 px-4 font-semibold">Unit &amp; Area</th>
+                    <th class="py-3 px-4 font-semibold">Kode Lokasi</th>
+                    <th class="py-3 px-4 font-semibold">Kondisi</th>
+                    <th class="py-3 px-4 font-semibold">Foto</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody" class="divide-y divide-slate-100">
+                  <tr>
+                    <td colspan="6" class="py-8 text-center text-slate-400">Belum ada data monitoring yang masuk.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Koneksi Google Sheets & Google Drive -->
+        <div id="tabSheets" class="hidden space-y-4">
+          <div class="form-card p-5 space-y-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">1. Hubungkan Web App URL (Google Apps Script)</h3>
+              <p class="text-xs text-slate-500 mt-1">Tempel URL Web App dari Google Apps Script agar setiap submit langsung masuk ke Google Sheets, foto masuk ke Google Drive, dan Choice Limiter tersinkron ke semua HP petugas.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="inputGasUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
+              <button id="btnSaveGasUrl" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition shrink-0">
+                Simpan &amp; Uji Koneksi
+              </button>
+            </div>
+          </div>
+
+          <div class="form-card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">2. Salin Kode Google Apps Script (Gratis 100%)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Buka Google Sheets &rarr; <b>Extensions &rarr; Apps Script</b>, tempel kode ini, lalu <b>Deploy &rarr; New deployment &rarr; Web app (Who has access: Anyone)</b>.</p>
+              </div>
+              <button id="btnCopyGasCode" type="button" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg transition flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Salin Kode</span>
+              </button>
+            </div>
+            <pre id="gasCodeBlock" class="bg-slate-900 text-slate-100 p-4 rounded-xl text-[11px] leading-relaxed overflow-x-auto max-h-80"></pre>
+          </div>
+        </div>
+
+        <!-- TAB 3: Kelola Daftar Unit & PIN -->
+        <div id="tabSettings" class="hidden space-y-4">
+          <div class="form-card p-5 space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Ubah PIN Admin</h3>
+            <div class="flex flex-col sm:flex-row gap-2 max-w-md">
+              <input id="inputNewPin" type="password" inputmode="numeric" placeholder="PIN baru (min. 4 digit)" class="flex-1 rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-500 focus:outline-none" />
+              <button id="btnSavePin" type="button" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">
+                Simpan PIN
+              </button>
+            </div>
+          </div>
+
+          <div class="form-card p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Editor Daftar Kode Lokasi Area (JSON)</h3>
+                <p class="text-xs text-slate-500">Anda dapat menyesuaikan nama/kode unit untuk Escalator, Lift, Garbarata, Travelator, atau Automatic Door di sini.</p>
+              </div>
+              <button id="btnRestoreDefaultUnits" type="button" class="text-xs text-blue-600 hover:underline font-medium">
+                Kembalikan Default
+              </button>
+            </div>
+            <textarea id="inputUnitCatalogJson" rows="10" class="w-full font-mono text-xs rounded-lg border border-slate-300 p-3 bg-slate-50 focus:bg-white focus:border-blue-500 focus:outline-none"></textarea>
+            <button id="btnSaveUnitCatalog" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition">
+              Simpan Daftar Unit
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- In-Page Modal Confirmation (Replaces confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+          <p id="modalMessage" class="text-xs text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnModalCancel" type="button" class="px-3.5 py-2 text-xs font-medium rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50">
+          Batal
+        </button>
+        <button id="btnModalConfirm" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white">
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <script>
+    // ==================== KONFIGURASI UTAMA (WAJIB DIISI UNTUK GITHUB PAGES) ====================
+    // Tempel URL Web App Google Apps Script Anda di antara tanda kutip di bawah ini:
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzmxkvsT0ANctX0zx99ePh6Oc9gTGHxa_T-EiqWzwM6OUbtb35LINTNvGd-imLpL3NKVQ/exec";
+
+    // ==================== DEFAULT UNIT CATALOG ====================
+    const DEFAULT_UNIT_CATALOG = {
+      "ESCALATOR": {
+        "TERMINAL 2 DOMESTIK": [{"id":"ESC-T2D-1","label":"Esc D1 \u2014 Boarding Lounge Gate D1"},{"id":"ESC-T2D-2","label":"Esc D2 \u2014 Boarding Lounge Gate D2"},{"id":"ESC-T2D-3","label":"Esc D3 \u2014 Boarding Lounge Gate D3"},{"id":"ESC-T2D-4","label":"Esc D4 \u2014 Boarding Lounge Gate D4"},{"id":"ESC-T2D-5","label":"Esc D5 \u2014 Boarding Lounge Gate D5"},{"id":"ESC-T2D-6","label":"Esc D6 \u2014 Boarding Lounge Gate D6"},{"id":"ESC-T2D-7","label":"Esc D7 \u2014 Boarding Lounge Gate D7"},{"id":"ESC-T2D-8","label":"Esc D8 \u2014 Transit D"},{"id":"ESC-T2D-9","label":"Esc E1 \u2014 Boarding Lounge Gate E1"},{"id":"ESC-T2D-10","label":"Esc E2 \u2014 Boarding Lounge Gate E2"},{"id":"ESC-T2D-11","label":"Esc E3 \u2014 Boarding Lounge Gate E3"},{"id":"ESC-T2D-12","label":"Esc E4 \u2014 Boarding Lounge Gate E4"},{"id":"ESC-T2D-13","label":"Esc E5 \u2014 Boarding Lounge Gate E5"},{"id":"ESC-T2D-14","label":"Esc E6 \u2014 Boarding Lounge Gate E6"},{"id":"ESC-T2D-15","label":"Esc E7 \u2014 Boarding Lounge Gate E7"},{"id":"ESC-T2D-16","label":"Esc E8 \u2014 Transit E"}],
+        "TERMINAL 2 INTERNASIONAL": [{"id":"ESC-T2I-1","label":"Esc F1 \u2014 Boarding Lounge Gate F1"},{"id":"ESC-T2I-2","label":"Esc F2 \u2014 Boarding Lounge Gate F2"},{"id":"ESC-T2I-3","label":"Esc F3 \u2014 Boarding Lounge Gate F3"},{"id":"ESC-T2I-4","label":"Esc F4 \u2014 Boarding Lounge Gate F4"},{"id":"ESC-T2I-5","label":"Esc F5 \u2014 Boarding Lounge Gate F5"},{"id":"ESC-T2I-6","label":"Esc F6 \u2014 Boarding Lounge Gate F6"},{"id":"ESC-T2I-7","label":"Esc F7 \u2014 Boarding Lounge Gate F7"},{"id":"ESC-T2I-8","label":"Esc F8 \u2014 Transit F"}],
+        "TERMINAL 3 INTERNASIONAL": [{"id":"ESC-T3I-1","label":"I0.PZ.1.E \u2014 Plaza Inter / SF - FF"},{"id":"ESC-T3I-2","label":"I0.PZ.2.E \u2014 Plaza Inter / FF -SF"},{"id":"ESC-T3I-3","label":"I0.PZ.3.E \u2014 Plaza Inter / FF - GF"},{"id":"ESC-T3I-4","label":"I0.PZ.4.E \u2014 Plaza Inter / GF -FF"},{"id":"ESC-T3I-5","label":"I0.SC.1.E \u2014 SCP2 - BL / SF - FF"},{"id":"ESC-T3I-6","label":"I0.SC.2.E \u2014 SCP2 - BL / SF - FF"},{"id":"ESC-T3I-7","label":"I0.SC.3.E \u2014 MZ - SCP2"},{"id":"ESC-T3I-8","label":"I0.SC.4.E \u2014 SCP2 - MZ"},{"id":"ESC-T3I-9","label":"I0.G10.1.E \u2014 GATE 10 / MZ - BL"},{"id":"ESC-T3I-10","label":"I0.G10.2.E \u2014 GATE 10 / BL - MZ"},{"id":"ESC-T3I-11","label":"I0.GL.E \u2014 LOUNGE Garuda / MZ - Boarding"},{"id":"ESC-T3I-12","label":"I0.TR.E \u2014 Transit Gate 8"},{"id":"ESC-T3I-13","label":"I0.G8.1.E \u2014 GATE 8 / FF - UGF"},{"id":"ESC-T3I-14","label":"I0.G8.2.E \u2014 GATE 8 / UGF - GF"},{"id":"ESC-T3I-15","label":"I0.G6.1.E \u2014 GATE 6 / FF - UGF"},{"id":"ESC-T3I-16","label":"I0.G6.2.E \u2014 GATE 6 / UGF - GF"},{"id":"ESC-T3I-17","label":"I1.TR.E \u2014 Transit PIER 1 / GF-FF \u2014 Pier 1 - T3"},{"id":"ESC-T3I-18","label":"I1.G2.E \u2014 Gate 2 FF-GF \u2014 Pier 1 - T3"},{"id":"ESC-T3I-19","label":"I1.G4.E \u2014 Gate 4 FF-GF \u2014 Pier 1 - T3"}],
+        "TERMINAL 3 DOMESTIK": [{"id":"ESC-T3D-1","label":"D0.PZ.1.E \u2014 Plaza Domestik / SF - FF"},{"id":"ESC-T3D-2","label":"D0.PZ.2.E \u2014 Plaza Domestik / FF -SF"},{"id":"ESC-T3D-3","label":"D0.PZ.3.E \u2014 Plaza Domestik / FF - GF"},{"id":"ESC-T3D-4","label":"D0.PZ.4.E \u2014 Plaza Domestik / GF -FF"},{"id":"ESC-T3D-5","label":"D0.SC.1.E \u2014 SCP2 - BL / SF - FF"},{"id":"ESC-T3D-6","label":"D0.SC.2.E \u2014 SCP2 - BL / SF - FF"},{"id":"ESC-T3D-7","label":"D0.SC.3.E \u2014 MZ - SCP2"},{"id":"ESC-T3D-8","label":"D0.SC.4.E \u2014 SCP2 - MZ"},{"id":"ESC-T3D-9","label":"D0.GL.E \u2014 LOUNGE Garuda / MZ - Boarding"},{"id":"ESC-T3D-10","label":"D0.TR.E \u2014 TRANSIT 13 / GF - FF"},{"id":"ESC-T3D-11","label":"D0.G13.1.E \u2014 GATE 13 / FF - UGF"},{"id":"ESC-T3D-12","label":"D0.G13.2.E \u2014 GATE 13 / UGF - GF"},{"id":"ESC-T3D-13","label":"D0.G14.1.E \u2014 GATE 14 / FF - UGF"},{"id":"ESC-T3D-14","label":"D0.G14.2.E \u2014 GATE 14 / UGF - GF"},{"id":"ESC-T3D-15","label":"D0.G16.1.E \u2014 GATE 16 / FF - UGF"},{"id":"ESC-T3D-16","label":"D0.G16.2.E \u2014 GATE 16 / UGF - GF"},{"id":"ESC-T3D-17","label":"VIP 1 \u2014 Gedung VIP \u2014 Pier 2 - T3"},{"id":"ESC-T3D-18","label":"VIP 2 \u2014 Gedung VIP \u2014 Pier 2 - T3"},{"id":"ESC-T3D-19","label":"D1.G18.E \u2014 Arrival Gate 18 UG\u2192GF \u2014 Pier 2 - T3"},{"id":"ESC-T3D-20","label":"D1.G22.E \u2014 Arrival Gate 22/24 UG\u2192GF \u2014 Pier 2 - T3"},{"id":"ESC-T3D-21","label":"D1.G26.E \u2014 Arrival Gate 26/28 UG\u2192GF \u2014 Pier 2 - T3"},{"id":"ESC-T3D-22","label":"D1.G28.E \u2014 Arrival Gate 28 SF\u2192GF \u2014 Pier 2 - T3"},{"id":"ESC-T3D-23","label":"D1.G21.E \u2014 Arrival Gate 21/23 UG\u2192GF \u2014 Pier 2 - T3"},{"id":"ESC-T3D-24","label":"D1.G25.E \u2014 Arrival Gate 25/27 UG\u2192GF \u2014 Pier 2 - T3"},{"id":"ESC-T3D-25","label":"D1.G27.E \u2014 Arrival Gate 27 SG\u2192GF \u2014 Pier 2 - T3"}]
+      },
+      "LIFT": {
+        "TERMINAL 2 DOMESTIK": [{"id":"LIF-T2D-1","label":"Lift 1A \u2014 Public Area D"},{"id":"LIF-T2D-2","label":"Lift 1B \u2014 Public Area D"},{"id":"LIF-T2D-3","label":"Lift 2A \u2014 Public Area D"},{"id":"LIF-T2D-4","label":"Lift 2B \u2014 Public Area D"},{"id":"LIF-T2D-5","label":"Lift 3A \u2014 Public Area D"},{"id":"LIF-T2D-6","label":"Lift 3B \u2014 Public Area D"},{"id":"LIF-T2D-7","label":"Lift 4A \u2014 Public Area E"},{"id":"LIF-T2D-8","label":"Lift 4B \u2014 Public Area E"},{"id":"LIF-T2D-9","label":"Lift 5A \u2014 Public Area E"},{"id":"LIF-T2D-10","label":"Lift 5B \u2014 Public Area E"},{"id":"LIF-T2D-11","label":"Lift 7A \u2014 SkyBridge"},{"id":"LIF-T2D-12","label":"Lift 7B \u2014 SkyBridge"},{"id":"LIF-T2D-13","label":"HALL 1 \u2014 Bagasi Klaim D"},{"id":"LIF-T2D-14","label":"Transit D \u2014 Arrival D"},{"id":"LIF-T2D-15","label":"Transit E \u2014 Arrival E"},{"id":"LIF-T2D-16","label":"BL.D \u2014 Boarding Lounge D"},{"id":"LIF-T2D-17","label":"BL.E \u2014 Boarding Lounge E"}],
+        "TERMINAL 2 INTERNASIONAL": [{"id":"LIF-T2I-1","label":"Lift 6A \u2014 Public Area F"},{"id":"LIF-T2I-2","label":"Lift 6B \u2014 Public Area F"},{"id":"LIF-T2I-3","label":"Lift 8A \u2014 Public Area F"},{"id":"LIF-T2I-4","label":"Lift 8B \u2014 Public Area F"},{"id":"LIF-T2I-5","label":"Lift 9A \u2014 Boarding Lounge F"},{"id":"LIF-T2I-6","label":"Lift 9B \u2014 Boarding Lounge F"},{"id":"LIF-T2I-7","label":"HALL 2 \u2014 Bagasi Klaim F"},{"id":"LIF-T2I-8","label":"Transit F \u2014 Arrival F"},{"id":"LIF-T2I-9","label":"BL.F \u2014 Boarding Lounge F"}],
+        "TERMINAL 3 INTERNASIONAL": [{"id":"LIF-T3I-1","label":"Gate 1/2 \u2014 Gate 1/2 \u2014 Pier 1 - T3"},{"id":"LIF-T3I-2","label":"Gate 3/4 \u2014 Gate 3/4 \u2014 Pier 1 - T3"},{"id":"LIF-T3I-3","label":"Gate A \u2014 Gate A \u2014 Pier 1 - T3"},{"id":"LIF-T3I-4","label":"Gate B \u2014 Gate B \u2014 Pier 1 - T3"},{"id":"LIF-T3I-5","label":"Plaza Inter \u2014 Plaza Inter"},{"id":"LIF-T3I-6","label":"Panoramic Inter A \u2014 Panoramic Inter A"},{"id":"LIF-T3I-7","label":"Panoramic Inter B \u2014 Panoramic Inter B"},{"id":"LIF-T3I-8","label":"Panoramic Inter C \u2014 Panoramic Inter C"},{"id":"LIF-T3I-9","label":"Parkir Inter A \u2014 Parkir Inter A"},{"id":"LIF-T3I-10","label":"Parkir Inter B \u2014 Parkir Inter B"},{"id":"LIF-T3I-11","label":"Parkir Inter C \u2014 Parkir Inter C"},{"id":"LIF-T3I-12","label":"Parkir Inter D \u2014 Parkir Inter D"},{"id":"LIF-T3I-13","label":"Loading Dock Inter \u2014 Loading Dock Inter"},{"id":"LIF-T3I-14","label":"Emergency Inter \u2014 Emergency Inter"},{"id":"LIF-T3I-15","label":"SCP 2 \u2014 SCP 2"},{"id":"LIF-T3I-16","label":"Transit \u2014 Transit"},{"id":"LIF-T3I-17","label":"Gate 6 Diffable \u2014 Gate 6 Diffable"},{"id":"LIF-T3I-18","label":"Gate 8 Diffable \u2014 Gate 8 Diffable"}],
+        "TERMINAL 3 DOMESTIK": [{"id":"LIF-T3D-1","label":"Plaza Domestik \u2014 Plaza Domestik"},{"id":"LIF-T3D-2","label":"Panoramic Domestik A \u2014 Panoramic Domestik A"},{"id":"LIF-T3D-3","label":"Panoramic Domestik B \u2014 Panoramic Domestik B"},{"id":"LIF-T3D-4","label":"Panoramic Domestik C \u2014 Panoramic Domestik C"},{"id":"LIF-T3D-5","label":"Parkir Domestik A \u2014 Parkir Domestik A"},{"id":"LIF-T3D-6","label":"Parkir Domestik B \u2014 Parkir Domestik B"},{"id":"LIF-T3D-7","label":"Parkir Domestik C \u2014 Parkir Domestik C"},{"id":"LIF-T3D-8","label":"Parkir Domestik D \u2014 Parkir Domestik D"},{"id":"LIF-T3D-9","label":"Loading Dock Domestik \u2014 Loading Dock Domestik"},{"id":"LIF-T3D-10","label":"Emergency Domestik \u2014 Emergency Domestik"},{"id":"LIF-T3D-11","label":"OOG \u2014 OOG"},{"id":"LIF-T3D-12","label":"SCP 2 \u2014 SCP 2"},{"id":"LIF-T3D-13","label":"Transit \u2014 Transit"},{"id":"LIF-T3D-14","label":"Gate 13 Diffable \u2014 Gate 13 Diffable"},{"id":"LIF-T3D-15","label":"Gate 14 Diffable \u2014 Gate 14 Diffable"},{"id":"LIF-T3D-16","label":"Gate 16 Diffable \u2014 Gate 16 Diffable"},{"id":"LIF-T3D-17","label":"Gate 18 Diffable \u2014 Gate 18 Diffable \u2014 Pier 2 - T3"},{"id":"LIF-T3D-18","label":"Gate 21 - 23 Diffable \u2014 Gate 21 - 23 Diffable \u2014 Pier 2 - T3"},{"id":"LIF-T3D-19","label":"Gate 22 - 24 Diffable \u2014 Gate 22 - 24 Diffable \u2014 Pier 2 - T3"},{"id":"LIF-T3D-20","label":"Gate 25 - 27 Diffable \u2014 Gate 25 - 27 Diffable \u2014 Pier 2 - T3"},{"id":"LIF-T3D-21","label":"Gate 26 - 28 Diffable \u2014 Gate 26 - 28 Diffable \u2014 Pier 2 - T3"},{"id":"LIF-T3D-22","label":"Gate 27 Diffable \u2014 Gate 27 Diffable \u2014 Pier 2 - T3"},{"id":"LIF-T3D-23","label":"Gate 28 Diffable \u2014 Gate 28 Diffable \u2014 Pier 2 - T3"}]
+      },
+      "ATD": {
+        "TERMINAL 3 INTERNASIONAL": [{"id":"ATD-T3I-1","label":"ATD Gate 1 Keberangkatan 1 \u2014 Main Entrance / Gate 1"},{"id":"ATD-T3I-2","label":"ATD Gate 1 Keberangkatan 2 \u2014 Main Entrance / Gate 1"},{"id":"ATD-T3I-3","label":"ATD Gate 1 Keberangkatan 3 \u2014 Main Entrance / Gate 1"},{"id":"ATD-T3I-4","label":"ATD Gate 1 Keberangkatan 4 \u2014 Main Entrance / Gate 1"},{"id":"ATD-T3I-5","label":"ATD Gate 2 Keberangkatan 1 \u2014 Main Entrance / Gate 2"},{"id":"ATD-T3I-6","label":"ATD Gate 2 Keberangkatan 2 \u2014 Main Entrance / Gate 2"},{"id":"ATD-T3I-7","label":"ATD Gate 2 Keberangkatan 3 \u2014 Main Entrance / Gate 2"},{"id":"ATD-T3I-8","label":"ATD Gate 2 Keberangkatan 4 \u2014 Main Entrance / Gate 2"},{"id":"ATD-T3I-9","label":"ATD Gate 3 Keberangkatan 1 \u2014 Main Entrance / Gate 3"},{"id":"ATD-T3I-10","label":"ATD Gate 3 Keberangkatan 2 \u2014 Main Entrance / Gate 3"},{"id":"ATD-T3I-11","label":"ATD Gate 3 Keberangkatan 3 \u2014 Main Entrance / Gate 3"},{"id":"ATD-T3I-12","label":"ATD Gate 3 Keberangkatan 4 \u2014 Main Entrance / Gate 3"},{"id":"ATD-T3I-13","label":"ATD Gate 1 Kedatangan 1 \u2014 Public Hall / Arrival Gate 1"},{"id":"ATD-T3I-14","label":"ATD Gate 1 Kedatangan 2 \u2014 Public Hall / Arrival Gate 1"},{"id":"ATD-T3I-15","label":"ATD Gate 1 Kedatangan 3 \u2014 Public Hall / Arrival Gate 1"},{"id":"ATD-T3I-16","label":"ATD Gate 1 Kedatangan 4 \u2014 Public Hall / Arrival Gate 1"},{"id":"ATD-T3I-17","label":"ATD Gate 2 Kedatangan 1 \u2014 Public Hall / Arrival Gate 2"},{"id":"ATD-T3I-18","label":"ATD Gate 2 Kedatangan 2 \u2014 Public Hall / Arrival Gate 2"},{"id":"ATD-T3I-19","label":"ATD Gate 3 Kedatangan 1 \u2014 Public Hall / Arrival Gate 3"},{"id":"ATD-T3I-20","label":"ATD Gate 3 Kedatangan 2 \u2014 Public Hall / Arrival Gate 3"},{"id":"ATD-T3I-21","label":"ATD Gate 3 Kedatangan 3 \u2014 Public Hall / Arrival Gate 3"},{"id":"ATD-T3I-22","label":"ATD Gate 3 Kedatangan 4 \u2014 Public Hall / Arrival Gate 3"},{"id":"ATD-T3I-23","label":"ATD Connecting Bridge Parkir Int'r  1 \u2014 Sky Bridge / Gd. Parkir Int'r"},{"id":"ATD-T3I-24","label":"ATD Connecting Bridge Parkir Int'r  2 \u2014 Sky Bridge / Gd. Parkir Int'r"},{"id":"ATD-T3I-25","label":"ATD Transit Boarding Internasional \u2014 Boarding Internasional"},{"id":"ATD-T3I-26","label":"ATD Remote Gate A-B 1 \u2014 Arrival Remote Gate A-B"},{"id":"ATD-T3I-27","label":"ATD Remote Gate A-B 2 \u2014 Arrival Remote Gate A-B"},{"id":"ATD-T3I-28","label":"ATD Remote Gate A 1 \u2014 Arrival Remote Gate A"},{"id":"ATD-T3I-29","label":"ATD Remote Gate A 2 \u2014 Arrival Remote Gate A"},{"id":"ATD-T3I-30","label":"ATD Remote Gate B 1 \u2014 Arrival Remote Gate B"},{"id":"ATD-T3I-31","label":"ATD Remote Gate B 2 \u2014 Arrival Remote Gate B"},{"id":"ATD-T3I-32","label":"ATD Remote Gate 2 \u2014 Arrival Remote Gate 2"},{"id":"ATD-T3I-33","label":"ATD Remote Gate 4 \u2014 Arrival Remote Gate 4"},{"id":"ATD-T3I-34","label":"ATD Remote Gate 6 1 \u2014 Arrival Remote Gate 6"},{"id":"ATD-T3I-35","label":"ATD Remote Gate 6 2 \u2014 Arrival Remote Gate 6"},{"id":"ATD-T3I-36","label":"ATD Remote Gate 6 3 \u2014 Arrival Remote Gate 6"},{"id":"ATD-T3I-37","label":"ATD Remote Gate 6 4 \u2014 Arrival Remote Gate 6"},{"id":"ATD-T3I-38","label":"ATD Remote Gate 6 5 \u2014 Arrival Remote Gate 6"},{"id":"ATD-T3I-39","label":"ATD Remote Gate 8 1 \u2014 Arrival Remote Gate 8"},{"id":"ATD-T3I-40","label":"ATD Remote Gate 8 2 \u2014 Arrival Remote Gate 8"},{"id":"ATD-T3I-41","label":"ATD Remote Gate 8 3 \u2014 Arrival Remote Gate 8"},{"id":"ATD-T3I-42","label":"ATD Remote Gate 8 4 \u2014 Arrival Remote Gate 8"},{"id":"ATD-T3I-43","label":"ATD Remote Gate 8 5 \u2014 Arrival Remote Gate 8"},{"id":"ATD-T3I-44","label":"ATD Tanpa Bagasi Internasional \u2014 Arrival / Baggage Claim Internasional"},{"id":"ATD-T3I-45","label":"ATD Toilet Cacat I.G.02.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-46","label":"ATD Toilet Cacat I.G.03.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-47","label":"ATD Toilet Cacat I.G.04.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-48","label":"ATD Toilet Cacat I.G.05.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-49","label":"ATD Toilet Cacat I.G.06.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-50","label":"ATD Toilet Cacat I.G.07.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-51","label":"ATD Toilet Cacat I.G.09.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-52","label":"ATD Toilet Cacat I.G.11.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3I-53","label":"ATD Toilet Cacat I.F.02.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-54","label":"ATD Toilet Cacat I.F.03.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-55","label":"ATD Toilet Cacat I.F.04.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-56","label":"ATD Toilet Cacat I.F.05.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-57","label":"ATD Toilet Cacat I.F.06.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-58","label":"ATD Toilet Cacat I.F.07.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-59","label":"ATD Toilet Cacat I.F.09.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-60","label":"ATD Toilet Cacat I.F.12.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3I-61","label":"ATD Toilet Cacat I.S.01.C \u2014 Second Floor / Check In"},{"id":"ATD-T3I-62","label":"ATD Toilet Cacat I.S.02.C \u2014 Second Floor / Check In"},{"id":"ATD-T3I-63","label":"ATD Toilet Cacat I.M.01.C \u2014 Mezzanine Floor"},{"id":"ATD-T3I-64","label":"ATD SCP1 GF Internasional WEST LOBBY \u2014 Public Hall / SCP1"}],
+        "TERMINAL 3 DOMESTIK": [{"id":"ATD-T3D-1","label":"ATD Gate 4 Keberangkatan 1 \u2014 Main Entrance / Gate 4"},{"id":"ATD-T3D-2","label":"ATD Gate 4 Keberangkatan 2 \u2014 Main Entrance / Gate 4"},{"id":"ATD-T3D-3","label":"ATD Gate 4 Keberangkatan 3 \u2014 Main Entrance / Gate 4"},{"id":"ATD-T3D-4","label":"ATD Gate 4 Keberangkatan 4 \u2014 Main Entrance / Gate 4"},{"id":"ATD-T3D-5","label":"ATD Gate 5 Keberangkatan 1 \u2014 Main Entrance / Gate 5"},{"id":"ATD-T3D-6","label":"ATD Gate 5 Keberangkatan 2 \u2014 Main Entrance / Gate 5"},{"id":"ATD-T3D-7","label":"ATD Gate 5 Keberangkatan 3 \u2014 Main Entrance / Gate 5"},{"id":"ATD-T3D-8","label":"ATD Gate 5 Keberangkatan 4 \u2014 Main Entrance / Gate 5"},{"id":"ATD-T3D-9","label":"ATD Gate 4 Kedatangan 1 \u2014 Public Hall / Arrival Gate 4"},{"id":"ATD-T3D-10","label":"ATD Gate 4 Kedatangan 2 \u2014 Public Hall / Arrival Gate 4"},{"id":"ATD-T3D-11","label":"ATD Gate 4 Kedatangan 3 \u2014 Public Hall / Arrival Gate 4"},{"id":"ATD-T3D-12","label":"ATD Gate 4 Kedatangan 4 \u2014 Public Hall / Arrival Gate 4"},{"id":"ATD-T3D-13","label":"ATD Gate 5 Kedatangan 1 \u2014 Public Hall / Arrival Gate 5"},{"id":"ATD-T3D-14","label":"ATD Gate 5 Kedatangan 2 \u2014 Public Hall / Arrival Gate 5"},{"id":"ATD-T3D-15","label":"ATD Gate 5 Kedatangan 3 \u2014 Public Hall / Arrival Gate 5"},{"id":"ATD-T3D-16","label":"ATD Gate 5 Kedatangan 4 \u2014 Public Hall / Arrival Gate 5"},{"id":"ATD-T3D-17","label":"ATD Gate 3 Baggage Claim 1 \u2014 Arrival / Baggage Claim Domestik"},{"id":"ATD-T3D-18","label":"ATD Gate 3 Baggage Claim 2 \u2014 Arrival / Baggage Claim Domestik"},{"id":"ATD-T3D-19","label":"ATD Gate 4 Baggage Claim 1 \u2014 Arrival / Baggage Claim Domestik"},{"id":"ATD-T3D-20","label":"ATD Gate 4 Baggage Claim 2 \u2014 Arrival / Baggage Claim Domestik"},{"id":"ATD-T3D-21","label":"ATD Gate 5 Baggage Claim 1 \u2014 Arrival / Baggage Claim Domestik"},{"id":"ATD-T3D-22","label":"ATD Gate 5 Baggage Claim 2 \u2014 Arrival / Baggage Claim Domestik"},{"id":"ATD-T3D-23","label":"ATD Tanpa Bagasi Domestik \u2014 Arrival / Non Baggage Claim Domestik"},{"id":"ATD-T3D-24","label":"ATD Connecting Bridge Parkir Dom 1 \u2014 Sky Bridge / Gd. Parkir Domestik"},{"id":"ATD-T3D-25","label":"ATD Connecting Bridge Parkir Dom 2 \u2014 Sky Bridge / Gd. Parkir Domestik"},{"id":"ATD-T3D-26","label":"ATD SCP1 GF Domestik EAST LOBBY \u2014 Public Hall / SCP1"},{"id":"ATD-T3D-27","label":"ATD Transit Boarding Domestik \u2014 Boarding Domestik"},{"id":"ATD-T3D-28","label":"ATD Remote Gate 13 1 \u2014 Arrival Remote Gate 13"},{"id":"ATD-T3D-29","label":"ATD Remote Gate 13 2 \u2014 Arrival Remote Gate 13"},{"id":"ATD-T3D-30","label":"ATD Remote Gate 13 3 \u2014 Arrival Remote Gate 13"},{"id":"ATD-T3D-31","label":"ATD Remote Gate 13 4 \u2014 Arrival Remote Gate 13"},{"id":"ATD-T3D-32","label":"ATD Remote Gate 13 5 \u2014 Arrival Remote Gate 13"},{"id":"ATD-T3D-33","label":"ATD Remote Gate 13 6 \u2014 Arrival Remote Gate 13"},{"id":"ATD-T3D-34","label":"ATD Remote Gate 13 7 \u2014 Arrival Remote Gate 13"},{"id":"ATD-T3D-35","label":"ATD Remote Gate 14 1 \u2014 Arrival Remote Gate 14"},{"id":"ATD-T3D-36","label":"ATD Remote Gate 14 2 \u2014 Arrival Remote Gate 14"},{"id":"ATD-T3D-37","label":"ATD Remote Gate 14 3 \u2014 Arrival Remote Gate 14"},{"id":"ATD-T3D-38","label":"ATD Remote Gate 14 4 \u2014 Arrival Remote Gate 14"},{"id":"ATD-T3D-39","label":"ATD Remote Gate 14 5 \u2014 Arrival Remote Gate 14"},{"id":"ATD-T3D-40","label":"ATD Remote Gate 16 1 \u2014 Arrival Remote Gate 16"},{"id":"ATD-T3D-41","label":"ATD Remote Gate 16 2 \u2014 Arrival Remote Gate 16"},{"id":"ATD-T3D-42","label":"ATD Remote Gate 16 3 \u2014 Arrival Remote Gate 16"},{"id":"ATD-T3D-43","label":"ATD Remote Gate 16 4 \u2014 Arrival Remote Gate 16"},{"id":"ATD-T3D-44","label":"ATD Remote Gate 16 5 \u2014 Arrival Remote Gate 16"},{"id":"ATD-T3D-45","label":"ATD Remote Gate 21 \u2014 Arrival Remote Gate 21"},{"id":"ATD-T3D-46","label":"ATD Remote Gate 22 \u2014 Arrival Remote Gate 22"},{"id":"ATD-T3D-47","label":"ATD Remote Gate 23 \u2014 Arrival Remote Gate 23"},{"id":"ATD-T3D-48","label":"ATD Remote Gate 25 \u2014 Arrival Remote Gate 25"},{"id":"ATD-T3D-49","label":"ATD Remote Gate 26 \u2014 Arrival Remote Gate 26"},{"id":"ATD-T3D-50","label":"ATD Remote Gate 27 1 \u2014 Arrival Remote Gate 27"},{"id":"ATD-T3D-51","label":"ATD Remote Gate 27 2 \u2014 Arrival Remote Gate 27"},{"id":"ATD-T3D-52","label":"ATD Remote Gate 28 1 \u2014 Arrival Remote Gate 28"},{"id":"ATD-T3D-53","label":"ATD Remote Gate 28 2 \u2014 Arrival Remote Gate 28"},{"id":"ATD-T3D-54","label":"ATD Remote Gate 27-28 1 \u2014 Arrival Remote Gate 27-28"},{"id":"ATD-T3D-55","label":"ATD Remote Gate 27-28 2 \u2014 Arrival Remote Gate 27-28"},{"id":"ATD-T3D-56","label":"ATD Gedung VIP 1 \u2014 Gedung VIP"},{"id":"ATD-T3D-57","label":"ATD Gedung VIP 2 \u2014 Gedung VIP"},{"id":"ATD-T3D-58","label":"ATD Gedung VIP 3 \u2014 Gedung VIP"},{"id":"ATD-T3D-59","label":"ATD Gedung VIP 4 \u2014 Gedung VIP"},{"id":"ATD-T3D-60","label":"ATD Toilet Cacat D.G.01.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-61","label":"ATD Toilet Cacat D.G.02.C \u2014 Ground Floor / Plaza"},{"id":"ATD-T3D-62","label":"ATD Toilet Cacat D.G.04.C \u2014 Ground Floor / Baggage Claim"},{"id":"ATD-T3D-63","label":"ATD Toilet Cacat D.G.05.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-64","label":"ATD Toilet Cacat D.G.06.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-65","label":"ATD Toilet Cacat D.G.07.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-66","label":"ATD Toilet Cacat D.G.08.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-67","label":"ATD Toilet Cacat D.G.09.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-68","label":"ATD Toilet Cacat D.G.10.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-69","label":"ATD Toilet Cacat D.G.11.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-70","label":"ATD Toilet Cacat D.G.12.C \u2014 Ground Floor / Arrival"},{"id":"ATD-T3D-71","label":"ATD Toilet Cacat D.F.02.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3D-72","label":"ATD Toilet Cacat D.F.03.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3D-73","label":"ATD Toilet Cacat D.F.04.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3D-74","label":"ATD Toilet Cacat D.F.05.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3D-75","label":"ATD Toilet Cacat D.F.06.C \u2014 First Floor / Boarding Lounge"},{"id":"ATD-T3D-76","label":"ATD Toilet Cacat D.F.07.C \u2014 First Floor / Crew Center Garuda"},{"id":"ATD-T3D-77","label":"ATD Toilet Cacat D.F.08.C \u2014 First Floor / Crew Center Garuda"},{"id":"ATD-T3D-78","label":"ATD Toilet Cacat D.F.09.C \u2014 First Floor / Crew Center Garuda"},{"id":"ATD-T3D-79","label":"ATD Toilet Cacat D.F.10.C \u2014 First Floor / Crew Center Garuda"},{"id":"ATD-T3D-80","label":"ATD Toilet Cacat D.S.01.C \u2014 Second Floor / Check In"},{"id":"ATD-T3D-81","label":"ATD Toilet Cacat D.S.02.C \u2014 Second Floor / Check In"},{"id":"ATD-T3D-82","label":"ATD Toilet Cacat D.M.01.C \u2014 Mezzanine Floor"}]
+      },
+      "TRAVELATOR": {
+        "TERMINAL 2 DOMESTIK": [{"id":"TRA-T2D-1","label":"Trv D1 Arrival \u2014 Arrival  D1"},{"id":"TRA-T2D-2","label":"Trv D2 Arrival \u2014 Arrival  D2"},{"id":"TRA-T2D-3","label":"Trv D3 Arrival \u2014 Arrival  D3"},{"id":"TRA-T2D-4","label":"Trv D1 Departure \u2014 Departure D1"},{"id":"TRA-T2D-5","label":"Trv D2 Departure \u2014 Departure D2"},{"id":"TRA-T2D-6","label":"Trv E1 Arrival \u2014 Arrival  E1"},{"id":"TRA-T2D-7","label":"Trv E2 Arrival \u2014 Arrival  E2"},{"id":"TRA-T2D-8","label":"Trv E3 Arrival \u2014 Arrival  E3"},{"id":"TRA-T2D-9","label":"Trv E1 Departure \u2014 Departure E1"},{"id":"TRA-T2D-10","label":"Trv E2 Departure \u2014 Departure E2"}],
+        "TERMINAL 2 INTERNASIONAL": [{"id":"TRA-T2I-1","label":"Trv F1 Arrival \u2014 Arrival  F1"},{"id":"TRA-T2I-2","label":"Trv F2 Arrival \u2014 Arrival  F2"},{"id":"TRA-T2I-3","label":"Trv F3 Arrival \u2014 Arrival  F3"}],
+        "TERMINAL 3 INTERNASIONAL": [{"id":"TRA-T3I-1","label":"I0.PZ.1.T \u2014 Plaza Inter SF - FF"},{"id":"TRA-T3I-2","label":"I0.PZ.2.T \u2014 Plaza Inter FF - SF"},{"id":"TRA-T3I-3","label":"I0.PZ.3.T \u2014 Plaza Inter FF - GF"},{"id":"TRA-T3I-4","label":"I0.PZ.4.T \u2014 Plaza Inter GF - FF"},{"id":"TRA-T3I-5","label":"I0.F.4B.T \u2014 BL Gate 5 - 4"},{"id":"TRA-T3I-6","label":"I0.F.4A.T \u2014 BL Gate 4 - 5"},{"id":"TRA-T3I-7","label":"I0.F.5B.T \u2014 BL Gate 5 - 4"},{"id":"TRA-T3I-8","label":"I0.F.5A.T \u2014 BL Gate 4 - 5"},{"id":"TRA-T3I-9","label":"I0.F.6B.T \u2014 BL Gate 5 - 4"},{"id":"TRA-T3I-10","label":"I0.F.6A.T \u2014 BL Gate 4 - 5"},{"id":"TRA-T3I-11","label":"I0.F.7B.T \u2014 BL Gate 6 - 5"},{"id":"TRA-T3I-12","label":"I0.F.7A.T \u2014 BL Gate 5 - 6"},{"id":"TRA-T3I-13","label":"I0.F.8B.T \u2014 BL Gate 6 - 5"},{"id":"TRA-T3I-14","label":"I0.F.8A.T \u2014 BL Gate 5 - 6"},{"id":"TRA-T3I-15","label":"I0.F.9B.T \u2014 BL Gate 8 - 7"},{"id":"TRA-T3I-16","label":"I0.F.9A.T \u2014 BL Gate 7 - 8"},{"id":"TRA-T3I-17","label":"I0.F.10B.T \u2014 BL Gate 8 - 7"},{"id":"TRA-T3I-18","label":"I0.F.10A.T \u2014 BL Gate 7 - 8"},{"id":"TRA-T3I-19","label":"I0.G.5.T \u2014 Arrival transit pier 1 - gate 6"},{"id":"TRA-T3I-20","label":"I0.G.7.T \u2014 Arrival transit pier 1 - gate 6"},{"id":"TRA-T3I-21","label":"I0.G.8.T \u2014 Arrival transit pier 1 - gate 6"},{"id":"TRA-T3I-22","label":"I0.G.9.T \u2014 Arrival transit pier 1 - gate 6"},{"id":"TRA-T3I-23","label":"I0.G.10.T \u2014 Arrival gate 6 - gate 8"},{"id":"TRA-T3I-24","label":"I0.G.11.T \u2014 Arrival gate 6 - gate 8"},{"id":"TRA-T3I-25","label":"I0.G.12.T \u2014 Arrival gate 6 - gate 8"},{"id":"TRA-T3I-26","label":"I1.G.1.T \u2014 Arrival ujung - transit \u2014 Pier 1 - T3"},{"id":"TRA-T3I-27","label":"I1.G.2.T \u2014 Arrival ujung - transit \u2014 Pier 1 - T3"},{"id":"TRA-T3I-28","label":"I1.G.3.T \u2014 Arrival ujung - transit \u2014 Pier 1 - T3"},{"id":"TRA-T3I-29","label":"I1.G.4.T \u2014 Arrival ujung - transit \u2014 Pier 1 - T3"},{"id":"TRA-T3I-30","label":"Ext.F1.AT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-31","label":"Ext.F1.BT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-32","label":"Ext.F2.AT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-33","label":"Ext.F2.BT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-34","label":"Ext.F3.AT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-35","label":"Ext.F3.BT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-36","label":"Ext.F4.AT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-37","label":"Ext.F4.BT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-38","label":"Ext.F5.AT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-39","label":"Ext.F5.BT \u2014 TRAV 0\u00b0 / TRANSIT MASTER 165 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-40","label":"Ext.F2.CT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-41","label":"Ext.F2.DT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-42","label":"Ext.G2.AT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-43","label":"Ext.G2.BT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-44","label":"Ext.F3.CT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-45","label":"Ext.F3.DT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-46","label":"Ext.G4.AT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"},{"id":"TRA-T3I-47","label":"Ext.G4.BT \u2014 TRAV 12\u00b0 / TRAVEL MASTER 115 \u2014 Pier 1 Extension - T3"}],
+        "TERMINAL 3 DOMESTIK": [{"id":"TRA-T3D-1","label":"D0.PZ.1.T \u2014 Plaza Domestik SF - FF"},{"id":"TRA-T3D-2","label":"D0.PZ.2.T \u2014 Plaza Domestik FF - SF"},{"id":"TRA-T3D-3","label":"D0.PZ.3.T \u2014 Plaza Domestik FF - GF"},{"id":"TRA-T3D-4","label":"D0.PZ.4.T \u2014 Plaza Domestik GF - FF"},{"id":"TRA-T3D-5","label":"D0.F.11B.T \u2014 BL GATE 14 - 13"},{"id":"TRA-T3D-6","label":"D0.F.11A.T \u2014 BL GATE 13 - 14"},{"id":"TRA-T3D-7","label":"D0.F.12B.T \u2014 BL GATE 15 - 14"},{"id":"TRA-T3D-8","label":"D0.F.12A.T \u2014 BL GATE 14 - 15"},{"id":"TRA-T3D-9","label":"D0.F.13B.T \u2014 BL GATE 16 - 15"},{"id":"TRA-T3D-10","label":"D0.F.13A.T \u2014 BL GATE 15 - 16"},{"id":"TRA-T3D-11","label":"D0.F.14B.T \u2014 BL GATE 17 - 16"},{"id":"TRA-T3D-12","label":"D0.F.14A.T \u2014 BL GATE 16 - 17"},{"id":"TRA-T3D-13","label":"D0.F.15B.T \u2014 BL GATE 18 - 17"},{"id":"TRA-T3D-14","label":"D0.F.15A.T \u2014 BL GATE 17 - 18"},{"id":"TRA-T3D-15","label":"D0.F.16B.T \u2014 BL GATE 18 - 17"},{"id":"TRA-T3D-16","label":"D0.F.16A.T \u2014 BL GATE 17 - 18"},{"id":"TRA-T3D-17","label":"D0.F.17B.T \u2014 BL GATE 18 - 17"},{"id":"TRA-T3D-18","label":"D0.F.17A.T \u2014 BL GATE 17 - 18"},{"id":"TRA-T3D-19","label":"D0.G.13.T \u2014 Arrival 13 - 14"},{"id":"TRA-T3D-20","label":"D0.G.14.T \u2014 Arrival 14 - 16"},{"id":"TRA-T3D-21","label":"D0.G.15.T \u2014 Arrival 14 - 16"},{"id":"TRA-T3D-22","label":"D0.G.16.T \u2014 Arrival 14 - 16"},{"id":"TRA-T3D-23","label":"D0.G.17.T \u2014 Arrival 16 - 18"},{"id":"TRA-T3D-24","label":"D0.G.18.T \u2014 Arrival 16 - 18"},{"id":"TRA-T3D-25","label":"D0.G.19.T \u2014 Arrival 16 - 18"},{"id":"TRA-T3D-26","label":"D0.G.20.T \u2014 Arrival 16 - 18"},{"id":"TRA-T3D-27","label":"D1.F.18.T \u2014 BL Gate 18 - 19 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-28","label":"D1.F.19.T \u2014 BL Gate 19 - 20 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-29","label":"D1.F.20.T \u2014 BL Gate 20 - 22 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-30","label":"D1.F.21.T \u2014 BL Gate 22 - 24 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-31","label":"D1.F.22.T \u2014 BL Gate 24 - 26 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-32","label":"D1.F.23.T \u2014 BL Gate 26 - 28 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-33","label":"D1.G.21.T \u2014 Arrival Gate 19/20 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-34","label":"D1.G.22.T \u2014 Arrival Gate 21/22 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-35","label":"D1.G.23.T \u2014 Arrival Gate 23/24 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-36","label":"D1.G.24.T \u2014 Arrival Gate 25/26 \u2014 Pier 2 - T3"},{"id":"TRA-T3D-37","label":"D1.G.25.T \u2014 Arrival Gate 27/28 \u2014 Pier 2 - T3"}]
+      },
+      "GARBARATA": {
+        "TERMINAL 2 INTERNASIONAL": [{"id":"GAR-T2I-1","label":"F11/1 \u2014 Parking Stand  Gate F1"},{"id":"GAR-T2I-2","label":"F11/2 \u2014 Parking Stand  Gate F1"},{"id":"GAR-T2I-3","label":"F21 \u2014 Parking Stand  Gate F2"},{"id":"GAR-T2I-4","label":"F31/1 \u2014 Parking Stand  Gate F3"},{"id":"GAR-T2I-5","label":"F31/2 \u2014 Parking Stand  Gate F3"},{"id":"GAR-T2I-6","label":"F41/1 \u2014 Parking Stand  Gate F4"},{"id":"GAR-T2I-7","label":"F41/2 \u2014 Parking Stand  Gate F4"},{"id":"GAR-T2I-8","label":"F51/1 \u2014 Parking Stand  Gate F5"},{"id":"GAR-T2I-9","label":"F51/2 \u2014 Parking Stand  Gate F5"},{"id":"GAR-T2I-10","label":"F61/1 \u2014 Parking Stand  Gate F6"},{"id":"GAR-T2I-11","label":"F61/2 \u2014 Parking Stand  Gate F6"},{"id":"GAR-T2I-12","label":"F71/1 \u2014 Parking Stand  Gate F7"},{"id":"GAR-T2I-13","label":"F71/2 \u2014 Parking Stand  Gate F7"}],
+        "TERMINAL 2 DOMESTIK": [{"id":"GAR-T2D-1","label":"D11/1 \u2014 Parking Stand  Gate D1"},{"id":"GAR-T2D-2","label":"D11/2 \u2014 Parking Stand  Gate D1"},{"id":"GAR-T2D-3","label":"D21/1 \u2014 Parking Stand  Gate D2"},{"id":"GAR-T2D-4","label":"D21/2 \u2014 Parking Stand  Gate D2"},{"id":"GAR-T2D-5","label":"D31/1 \u2014 Parking Stand  Gate D3"},{"id":"GAR-T2D-6","label":"D31/2 \u2014 Parking Stand  Gate D3"},{"id":"GAR-T2D-7","label":"D41/1 \u2014 Parking Stand  Gate D4"},{"id":"GAR-T2D-8","label":"D41/2 \u2014 Parking Stand  Gate D4"},{"id":"GAR-T2D-9","label":"D51/1 \u2014 Parking Stand  Gate D5"},{"id":"GAR-T2D-10","label":"D51/2 \u2014 Parking Stand  Gate D5"},{"id":"GAR-T2D-11","label":"D61/1 \u2014 Parking Stand  Gate D6"},{"id":"GAR-T2D-12","label":"D61/2 \u2014 Parking Stand  Gate D6"},{"id":"GAR-T2D-13","label":"D71/1 \u2014 Parking Stand  Gate D7"},{"id":"GAR-T2D-14","label":"D71/2 \u2014 Parking Stand  Gate D8"},{"id":"GAR-T2D-15","label":"E11/1 \u2014 Parking Stand  Gate E1"},{"id":"GAR-T2D-16","label":"E11/2 \u2014 Parking Stand  Gate E1"},{"id":"GAR-T2D-17","label":"E21/1 \u2014 Parking Stand  Gate E2"},{"id":"GAR-T2D-18","label":"E21/2 \u2014 Parking Stand  Gate E2"},{"id":"GAR-T2D-19","label":"E31/1 \u2014 Parking Stand  Gate E3"},{"id":"GAR-T2D-20","label":"E31/2 \u2014 Parking Stand  Gate E3"},{"id":"GAR-T2D-21","label":"E41/1 \u2014 Parking Stand  Gate E4"},{"id":"GAR-T2D-22","label":"E41/2 \u2014 Parking Stand  Gate E4"},{"id":"GAR-T2D-23","label":"E51/1 \u2014 Parking Stand  Gate E5"},{"id":"GAR-T2D-24","label":"E51/2 \u2014 Parking Stand  Gate E5"},{"id":"GAR-T2D-25","label":"E61/1 \u2014 Parking Stand  Gate E6"},{"id":"GAR-T2D-26","label":"E61/2 \u2014 Parking Stand  Gate E6"},{"id":"GAR-T2D-27","label":"E71/2 \u2014 Parking Stand  Gate E7"}],
+        "TERMINAL 3 INTERNASIONAL": [{"id":"GAR-T3I-1","label":"G11 \u2014 Boarding Gate 1 / PIER 1"},{"id":"GAR-T3I-2","label":"G12 \u2014 Boarding Gate 2 / PIER 1"},{"id":"GAR-T3I-3","label":"G13 \u2014 Boarding Gate 3 / PIER 1"},{"id":"GAR-T3I-4","label":"G14 \u2014 Boarding Gate 4 / PIER 1"},{"id":"GAR-T3I-5","label":"G15-16 \u2014 Boarding Gate 5"},{"id":"GAR-T3I-6","label":"G17 \u2014 Boarding Gate 5"},{"id":"GAR-T3I-7","label":"G18/19 \u2014 Boarding Gate 6"},{"id":"GAR-T3I-8","label":"G21 \u2014 Boarding Gate 6"},{"id":"GAR-T3I-9","label":"G22/23 \u2014 Boarding Gate 7"},{"id":"GAR-T3I-10","label":"G24 \u2014 Boarding Gate 7"},{"id":"GAR-T3I-11","label":"G25 \u2014 Boarding Gate 8"},{"id":"GAR-T3I-12","label":"G26 \u2014 Boarding Gate 8"},{"id":"GAR-T3I-13","label":"G27 \u2014 Boarding Gate 8"},{"id":"GAR-T3I-14","label":"Boarding Gate 2 C (G.02 L2)"},{"id":"GAR-T3I-15","label":"Boarding Gate 2 C (G.02 L1)"},{"id":"GAR-T3I-16","label":"Boarding Gate 2 D (G.01 L1)"},{"id":"GAR-T3I-17","label":"Boarding Gate 1 A (G.08 L2)"},{"id":"GAR-T3I-18","label":"Boarding Gate 1 A (G.08 L1)"},{"id":"GAR-T3I-19","label":"Boarding Gate 1 B (G. 07 L2)"},{"id":"GAR-T3I-20","label":"Boarding Gate 1 B (G. 07 L1)"},{"id":"GAR-T3I-21","label":"Boarding Gate 1 C (G.06 L2)"},{"id":"GAR-T3I-22","label":"Boarding Gate 1 C (G.06 L1)"},{"id":"GAR-T3I-23","label":"Boarding Gate 1 D (G. 05 L2)"},{"id":"GAR-T3I-24","label":"Boarding Gate 1 D (G. 05 L1)"},{"id":"GAR-T3I-25","label":"Boarding Gate 2 A (G. 04 L2)"},{"id":"GAR-T3I-26","label":"Boarding Gate 2 A (G. 04 L1)"},{"id":"GAR-T3I-27","label":"Boarding Gate 2 B (G.03 L2)"},{"id":"GAR-T3I-28","label":"Boarding Gate 2 B (G.03 L1)"},{"id":"GAR-T3I-29","label":"G28 \u2014 Boarding Gate 9"},{"id":"GAR-T3I-30","label":"G29 \u2014 Boarding Gate 9"},{"id":"GAR-T3I-31","label":"G31 \u2014 Boarding Gate 9"},{"id":"GAR-T3I-32","label":"G32 \u2014 Boarding Gate 10"},{"id":"GAR-T3I-33","label":"G33 \u2014 Boarding Gate 10"},{"id":"GAR-T3I-34","label":"G34 \u2014 Boarding Gate 10"}],
+        "TERMINAL 3 DOMESTIK": [{"id":"GAR-T3D-1","label":"G66 \u2014 Boarding Gate 21 / PIER 2"},{"id":"GAR-T3D-2","label":"G58 \u2014 Boarding Gate 22 / PIER 2"},{"id":"GAR-T3D-3","label":"G65 \u2014 Boarding Gate 23 / PIER 2"},{"id":"GAR-T3D-4","label":"G59 \u2014 Boarding Gate 24 / PIER 2"},{"id":"GAR-T3D-5","label":"G64 \u2014 Boarding Gate 25 / PIER 2"},{"id":"GAR-T3D-6","label":"G61 \u2014 Boarding Gate 26 / PIER 2"},{"id":"GAR-T3D-7","label":"G63 \u2014 Boarding Gate 27 / PIER 2"},{"id":"GAR-T3D-8","label":"G62 \u2014 Boarding Gate 28 / PIER 2"},{"id":"GAR-T3D-9","label":"G44 \u2014 Boarding Gate 13"},{"id":"GAR-T3D-10","label":"G45/46 \u2014 Boarding Gate 14"},{"id":"GAR-T3D-11","label":"G47 \u2014 Boarding Gate 14"},{"id":"GAR-T3D-12","label":"G48/49 \u2014 Boarding Gate 15"},{"id":"GAR-T3D-13","label":"G51 \u2014 Boarding Gate 15"},{"id":"GAR-T3D-14","label":"G52/53 \u2014 Boarding Gate 16"},{"id":"GAR-T3D-15","label":"G54 \u2014 Boarding Gate 16"},{"id":"GAR-T3D-16","label":"G55/56 \u2014 Boarding Gate 17"},{"id":"GAR-T3D-17","label":"G57 \u2014 Boarding Gate 17"},{"id":"GAR-T3D-18","label":"G69 \u2014 Boarding Gate 18 / PIER 2"},{"id":"GAR-T3D-19","label":"G68 \u2014 Boarding Gate 19 / PIER 2"},{"id":"GAR-T3D-20","label":"G67 \u2014 Boarding Gate 20 / PIER 2"},{"id":"GAR-T3D-21","label":"G35/36 \u2014 Boarding Gate 11"},{"id":"GAR-T3D-22","label":"G37 \u2014 Boarding Gate 11"},{"id":"GAR-T3D-23","label":"G38/39 \u2014 Boarding Gate 12"},{"id":"GAR-T3D-24","label":"G41 \u2014 Boarding Gate 12"},{"id":"GAR-T3D-25","label":"G42/43 \u2014 Boarding Gate 13"}]
+      }
+    };
+
+    // ==================== GOOGLE APPS SCRIPT TEMPLATE ====================
+    const GAS_CODE_TEMPLATE = [
+      "// 1. Tempel kode ini di Code.gs (Google Sheets -> Extensions -> Apps Script)",
+      "// 2. Buat file HTML baru bernama \"index\" (klik + -> HTML), lalu tempel isi file HTML aplikasi ini.",
+      "// 3. Klik Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone.",
+      "const SHEET_NAME = \"Monitoring\";",
+      "const DRIVE_FOLDER_NAME = \"Mechanical_Monitoring_Photos\";",
+      "",
+      "function doGet(e) {",
+      "  const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : \"\";",
+      "  if (action === \"reset\") return jsonOut(resetChoices());",
+      "  if (action === \"status\") return jsonOut(getStatus());",
+      "",
+      "  return HtmlService.createHtmlOutputFromFile(\"index\")",
+      "    .setTitle(\"MECHANICAL MONITORING\")",
+      "    .addMetaTag(\"viewport\", \"width=device-width, initial-scale=1\")",
+      "    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);",
+      "}",
+      "",
+      "function getStatus() {",
+      "  const props = PropertiesService.getScriptProperties();",
+      "  const usedIds = JSON.parse(props.getProperty(\"used_ids\") || \"[]\");",
+      "  return { status: \"ok\", usedIds: usedIds };",
+      "}",
+      "",
+      "function resetChoices() {",
+      "  const props = PropertiesService.getScriptProperties();",
+      "  props.setProperty(\"used_ids\", JSON.stringify([]));",
+      "  return { status: \"ok\", message: \"Pilihan berhasil direset\", usedIds: [] };",
+      "}",
+      "",
+      "function submitMonitoring(data) {",
+      "  try {",
+      "    const props = PropertiesService.getScriptProperties();",
+      "    let photoUrl = \"-\";",
+      "    if (data.photoBase64) {",
+      "      const folder = getOrCreateFolder(DRIVE_FOLDER_NAME);",
+      "      const base64Data = data.photoBase64.split(\",\")[1] || data.photoBase64;",
+      "      const mimeType = data.photoMime || \"image/jpeg\";",
+      "      const blob = Utilities.newBlob(Utilities.base64Decode(base64Data), mimeType, data.photoName || (\"bukti_\" + Date.now() + \".jpg\"));",
+      "      const file = folder.createFile(blob);",
+      "      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);",
+      "      photoUrl = file.getUrl();",
+      "    }",
+      "",
+      "    const ss = SpreadsheetApp.openById(\"1WUpqHWo_16yYci134tru04zcGVIymIrnXg6WC9K1BWA\");",
+      "    let sheet = ss.getSheetByName(SHEET_NAME);",
+      "    if (!sheet) {",
+      "      sheet = ss.insertSheet(SHEET_NAME);",
+      "      sheet.appendRow([\"Timestamp\", \"Nama\", \"Tanggal\", \"Waktu\", \"Unit\", \"Area\", \"Kode Lokasi Area\", \"Kondisi\", \"Keterangan\", \"Link Foto GDrive\"]);",
+      "    }",
+      "    sheet.appendRow([",
+      "      new Date(),",
+      "      data.nama,",
+      "      data.tanggal,",
+      "      data.waktu,",
+      "      data.unit,",
+      "      data.area,",
+      "      data.lokasiLabel,",
+      "      data.kondisi,",
+      "      data.keterangan,",
+      "      photoUrl",
+      "    ]);",
+      "",
+      "    const usedIds = JSON.parse(props.getProperty(\"used_ids\") || \"[]\");",
+      "    if (data.lokasiId && usedIds.indexOf(data.lokasiId) === -1) {",
+      "      usedIds.push(data.lokasiId);",
+      "      props.setProperty(\"used_ids\", JSON.stringify(usedIds));",
+      "    }",
+      "",
+      "    return { status: \"ok\", photoUrl: photoUrl, usedIds: usedIds };",
+      "  } catch (err) {",
+      "    return { status: \"error\", message: err.toString() };",
+      "  }",
+      "}",
+      "",
+      "function doPost(e) {",
+      "  try {",
+      "    const data = JSON.parse(e.postData.contents);",
+      "    if (data.action === \"reset\") return jsonOut(resetChoices());",
+      "    return jsonOut(submitMonitoring(data));",
+      "  } catch (err) {",
+      "    return jsonOut({ status: \"error\", message: err.toString() });",
+      "  }",
+      "}",
+      "",
+      "function getOrCreateFolder(name) {",
+      "  const folders = DriveApp.getFoldersByName(name);",
+      "  return folders.hasNext() ? folders.next() : DriveApp.createFolder(name);",
+      "}",
+      "",
+      "function jsonOut(obj) {",
+      "  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
+      "}"
+].join("\n");
+
+    // ==================== STATE MANAGEMENT ====================
+    const STORAGE_KEYS = {
+      USED_IDS: "mm_used_ids_v2",
+      LOGS: "mm_logs_v1",
+      GAS_URL: "mm_gas_url_v1",
+      ADMIN_PIN: "mm_admin_pin_v1",
+      CATALOG: "mm_unit_catalog_v2"
+    };
+
+    function safeGetStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSetStorage(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {
+        // Ignore quota or sandbox storage restrictions
+      }
+    }
+
+    let state = {
+      usedIds: safeGetStorage(STORAGE_KEYS.USED_IDS, []),
+      logs: safeGetStorage(STORAGE_KEYS.LOGS, []),
+      gasUrl: DEFAULT_GAS_URL || safeGetStorage(STORAGE_KEYS.GAS_URL, ""),
+      adminPin: safeGetStorage(STORAGE_KEYS.ADMIN_PIN, "1234"),
+      catalog: safeGetStorage(STORAGE_KEYS.CATALOG, DEFAULT_UNIT_CATALOG),
+      adminUnlocked: false,
+      photoBase64: "",
+      photoName: "",
+      photoMime: ""
+    };
+
+    // ==================== DOM ELEMENTS ====================
+    const el = {
+      formView: document.getElementById("formView"),
+      adminView: document.getElementById("adminView"),
+      btnViewForm: document.getElementById("btnViewForm"),
+      btnViewAdmin: document.getElementById("btnViewAdmin"),
+      syncStatusDot: document.getElementById("syncStatusDot"),
+      syncStatusText: document.getElementById("syncStatusText"),
+      remainingCountBadge: document.getElementById("remainingCountBadge"),
+      btnRefreshSync: document.getElementById("btnRefreshSync"),
+
+      monitoringForm: document.getElementById("monitoringForm"),
+      inputNama: document.getElementById("inputNama"),
+      inputTanggal: document.getElementById("inputTanggal"),
+      inputWaktuJam: document.getElementById("inputWaktuJam"),
+      inputWaktuMenit: document.getElementById("inputWaktuMenit"),
+      inputUnit: document.getElementById("inputUnit"),
+
+      areaSection: document.getElementById("areaSection"),
+      selectedUnitLabel: document.getElementById("selectedUnitLabel"),
+      areaRadioGroup: document.getElementById("areaRadioGroup"),
+
+      lokasiSection: document.getElementById("lokasiSection"),
+      selectedAreaLabel: document.getElementById("selectedAreaLabel"),
+      inputLokasi: document.getElementById("inputLokasi"),
+      emptyLokasiNotice: document.getElementById("emptyLokasiNotice"),
+
+      kondisiSection: document.getElementById("kondisiSection"),
+      inputKondisi: document.getElementById("inputKondisi"),
+      inputKeterangan: document.getElementById("inputKeterangan"),
+      inputFoto: document.getElementById("inputFoto"),
+      inputFotoKamera: document.getElementById("inputFotoKamera"),
+      fotoDropzone: document.getElementById("fotoDropzone"),
+      fotoPreviewContainer: document.getElementById("fotoPreviewContainer"),
+      fotoPreviewImg: document.getElementById("fotoPreviewImg"),
+      fotoFileName: document.getElementById("fotoFileName"),
+      btnRemoveFoto: document.getElementById("btnRemoveFoto"),
+      btnClearForm: document.getElementById("btnClearForm"),
+      btnSubmit: document.getElementById("btnSubmit"),
+
+      adminLoginCard: document.getElementById("adminLoginCard"),
+      adminLoginForm: document.getElementById("adminLoginForm"),
+      inputAdminPin: document.getElementById("inputAdminPin"),
+      adminDashboard: document.getElementById("adminDashboard"),
+      btnResetAllChoices: document.getElementById("btnResetAllChoices"),
+      btnAdminLogout: document.getElementById("btnAdminLogout"),
+      usedCountText: document.getElementById("usedCountText"),
+      usedChoicesChips: document.getElementById("usedChoicesChips"),
+      logsTableBody: document.getElementById("logsTableBody"),
+      btnExportCsv: document.getElementById("btnExportCsv"),
+      btnClearLogs: document.getElementById("btnClearLogs"),
+
+      inputGasUrl: document.getElementById("inputGasUrl"),
+      btnSaveGasUrl: document.getElementById("btnSaveGasUrl"),
+      gasCodeBlock: document.getElementById("gasCodeBlock"),
+      btnCopyGasCode: document.getElementById("btnCopyGasCode"),
+
+      inputNewPin: document.getElementById("inputNewPin"),
+      btnSavePin: document.getElementById("btnSavePin"),
+      inputUnitCatalogJson: document.getElementById("inputUnitCatalogJson"),
+      btnSaveUnitCatalog: document.getElementById("btnSaveUnitCatalog"),
+      btnRestoreDefaultUnits: document.getElementById("btnRestoreDefaultUnits"),
+
+      confirmModal: document.getElementById("confirmModal"),
+      modalTitle: document.getElementById("modalTitle"),
+      modalMessage: document.getElementById("modalMessage"),
+      btnModalCancel: document.getElementById("btnModalCancel"),
+      btnModalConfirm: document.getElementById("btnModalConfirm"),
+      toastContainer: document.getElementById("toastContainer")
+    };
+
+    // ==================== UTILITIES ====================
+    function showToast(message, type = "info") {
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-red-600 text-white",
+        warning: "bg-amber-500 text-white",
+        info: "bg-slate-900 text-white"
+      };
+      const toast = document.createElement("div");
+      toast.className = "pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 fade-slide-in " + (colors[type] || colors.info);
+      toast.innerHTML = "<span>" + escapeHtml(message) + "<" + "/span><button type=\"button\" class=\"opacity-80 hover:opacity-100 font-bold\">&times;<" + "/button>";
+      toast.querySelector("button").addEventListener("click", () => toast.remove());
+      el.toastContainer.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentNode) toast.remove();
+      }, 4000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    let modalCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      el.modalTitle.textContent = title;
+      el.modalMessage.textContent = message;
+      modalCallback = onConfirm;
+      el.confirmModal.classList.remove("hidden");
+      el.confirmModal.classList.add("flex");
+    }
+
+    function closeConfirmModal() {
+      el.confirmModal.classList.add("hidden");
+      el.confirmModal.classList.remove("flex");
+      modalCallback = null;
+    }
+
+    el.btnModalCancel.addEventListener("click", closeConfirmModal);
+    el.btnModalConfirm.addEventListener("click", () => {
+      if (typeof modalCallback === "function") modalCallback();
+      closeConfirmModal();
+    });
+
+    function initTimeSelectors() {
+      if (el.inputWaktuJam.options.length === 0) {
+        for (let h = 0; h < 24; h++) {
+          const val = String(h).padStart(2, "0");
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = val;
+          el.inputWaktuJam.appendChild(opt);
+        }
+      }
+      if (el.inputWaktuMenit.options.length === 0) {
+        for (let m = 0; m < 60; m++) {
+          const val = String(m).padStart(2, "0");
+          const opt = document.createElement("option");
+          opt.value = val;
+          opt.textContent = val;
+          el.inputWaktuMenit.appendChild(opt);
+        }
+      }
+    }
+
+    function setDefaultDateTime() {
+      initTimeSelectors();
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const hh = String(now.getHours()).padStart(2, "0");
+      const min = String(now.getMinutes()).padStart(2, "0");
+      el.inputTanggal.value = yyyy + "-" + mm + "-" + dd;
+      el.inputWaktuJam.value = hh;
+      el.inputWaktuMenit.value = min;
+    }
+
+    function getAllUnitItems() {
+      const items = [];
+      Object.keys(state.catalog).forEach((unit) => {
+        Object.keys(state.catalog[unit]).forEach((area) => {
+          (state.catalog[unit][area] || []).forEach((item) => {
+            items.push({ ...item, unit, area });
+          });
+        });
+      });
+      return items;
+    }
+
+    function isNativeGas() {
+      return typeof google !== "undefined" && google.script && google.script.run;
+    }
+
+    function runGasMethod(fnName, arg) {
+      return new Promise((resolve, reject) => {
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        if (arg !== undefined) runner[fnName](arg);
+        else runner[fnName]();
+      });
+    }
+
+    function updateSyncStatusUI() {
+      if (isNativeGas() || (state.gasUrl && state.gasUrl.startsWith("https://"))) {
+        el.syncStatusDot.className = "w-2 h-2 rounded-full bg-emerald-500 shrink-0";
+        el.syncStatusText.textContent = "Terhubung ke Google Sheets & Drive";
+      } else {
+        el.syncStatusDot.className = "w-2 h-2 rounded-full bg-amber-400 shrink-0";
+        el.syncStatusText.textContent = "Mode Lokal (Atur Apps Script di Admin)";
+      }
+
+      const allItems = getAllUnitItems();
+      const remaining = allItems.filter((item) => !state.usedIds.includes(item.id)).length;
+      el.remainingCountBadge.textContent = remaining + " / " + allItems.length;
+    }
+
+    // ==================== CASCADING FORM LOGIC ====================
+    function getSelectedArea() {
+      const checked = document.querySelector('input[name="area"]:checked');
+      return checked ? checked.value : "";
+    }
+
+    function renderAreaRadios(unit) {
+      const areas = Object.keys(state.catalog[unit] || {});
+      el.areaRadioGroup.innerHTML = areas
+        .map((area) => {
+          const list = state.catalog[unit][area] || [];
+          const rem = list.filter((i) => !state.usedIds.includes(i.id)).length;
+          return '<label class="cursor-pointer flex items-center justify-between gap-2 p-3.5 rounded-lg border border-slate-200 hover:border-blue-400 hover:bg-blue-50/40 transition has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50"><div class="flex items-center gap-2.5 min-w-0"><input type="radio" name="area" value="' + escapeHtml(area) + '" class="w-4 h-4 text-blue-600 focus:ring-blue-500 shrink-0" /><span class="text-xs sm:text-sm font-medium text-slate-800 leading-snug">' + escapeHtml(area) + '<' + '/span><' + '/div><span class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">' + rem + ' sisa<' + '/span><' + '/label>';
+        })
+        .join("");
+
+      el.areaRadioGroup.querySelectorAll('input[name="area"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          const selectedArea = getSelectedArea();
+          el.kondisiSection.classList.add("hidden");
+          el.inputLokasi.value = "";
+          if (!unit || !selectedArea) {
+            el.lokasiSection.classList.add("hidden");
+            return;
+          }
+          el.selectedAreaLabel.textContent = unit + " - " + selectedArea;
+          populateLokasiDropdown(unit, selectedArea);
+          el.lokasiSection.classList.remove("hidden");
+        });
+      });
+    }
+
+    function updateAreaCounts(unit) {
+      const currentArea = getSelectedArea();
+      renderAreaRadios(unit);
+      if (currentArea) {
+        const match = el.areaRadioGroup.querySelector('input[name="area"][value="' + CSS.escape(currentArea) + '"]');
+        if (match) match.checked = true;
+      }
+    }
+
+    function populateLokasiDropdown(unit, area) {
+      const list = (state.catalog[unit] && state.catalog[unit][area]) || [];
+      const available = list.filter((item) => !state.usedIds.includes(item.id));
+
+      el.inputLokasi.innerHTML = '<option value="">-- Pilih Kode Lokasi Area --<' + '/option>';
+      available.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item.id;
+        opt.textContent = item.label;
+        opt.dataset.label = item.label;
+        el.inputLokasi.appendChild(opt);
+      });
+
+      if (available.length === 0) {
+        el.inputLokasi.disabled = true;
+        el.emptyLokasiNotice.classList.remove("hidden");
+      } else {
+        el.inputLokasi.disabled = false;
+        el.emptyLokasiNotice.classList.add("hidden");
+      }
+    }
+
+    el.inputUnit.addEventListener("change", () => {
+      const unit = el.inputUnit.value;
+      el.lokasiSection.classList.add("hidden");
+      el.kondisiSection.classList.add("hidden");
+      el.inputLokasi.value = "";
+
+      if (!unit) {
+        el.areaSection.classList.add("hidden");
+        el.areaRadioGroup.innerHTML = "";
+        return;
+      }
+
+      el.selectedUnitLabel.textContent = unit;
+      renderAreaRadios(unit);
+      el.areaSection.classList.remove("hidden");
+    });
+
+    el.inputLokasi.addEventListener("change", () => {
+      if (el.inputLokasi.value) {
+        el.kondisiSection.classList.remove("hidden");
+      } else {
+        el.kondisiSection.classList.add("hidden");
+      }
+    });
+
+    // ==================== PHOTO UPLOAD & COMPRESSION ====================
+    function clearPhoto() {
+      state.photoBase64 = "";
+      state.photoName = "";
+      state.photoMime = "";
+      el.inputFoto.value = "";
+      el.inputFotoKamera.value = "";
+      el.fotoPreviewContainer.classList.add("hidden");
+      el.fotoDropzone.classList.remove("hidden");
+    }
+
+    el.btnRemoveFoto.addEventListener("click", clearPhoto);
+
+    function handlePhotoChange(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          // Compress max width 800px for faster mobile upload to Google Drive
+          const maxDim = 800;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const compressedDataUrl = canvas.toDataURL("image/jpeg", 0.60);
+          state.photoBase64 = compressedDataUrl;
+          state.photoName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+          state.photoMime = "image/jpeg";
+
+          el.fotoPreviewImg.src = compressedDataUrl;
+          el.fotoFileName.textContent = state.photoName;
+          el.fotoDropzone.classList.add("hidden");
+          el.fotoPreviewContainer.classList.remove("hidden");
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    el.inputFoto.addEventListener("change", handlePhotoChange);
+    el.inputFotoKamera.addEventListener("change", handlePhotoChange);
+
+    // ==================== FORM RESET & SUBMIT ====================
+    function resetFormToInitial() {
+      el.monitoringForm.reset();
+      setDefaultDateTime();
+      el.areaSection.classList.add("hidden");
+      el.lokasiSection.classList.add("hidden");
+      el.kondisiSection.classList.add("hidden");
+      clearPhoto();
+      updateSyncStatusUI();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    el.btnClearForm.addEventListener("click", () => {
+      resetFormToInitial();
+      showToast("Formulir dikosongkan.", "info");
+    });
+
+    el.monitoringForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const nama = el.inputNama.value.trim();
+      const tanggal = el.inputTanggal.value.trim();
+      const waktu = el.inputWaktuJam.value + ":" + el.inputWaktuMenit.value;
+      const unit = el.inputUnit.value.trim();
+      const area = getSelectedArea();
+      const lokasiId = el.inputLokasi.value.trim();
+      const selectedOpt = el.inputLokasi.options[el.inputLokasi.selectedIndex];
+      const lokasiLabel = selectedOpt ? selectedOpt.textContent : "";
+      const kondisi = el.inputKondisi.value.trim();
+      const keterangan = el.inputKeterangan.value.trim();
+
+      if (!nama || !tanggal || !waktu || !unit || !area || !lokasiId || !kondisi || !keterangan) {
+        showToast("Harap lengkapi semua kolom wajib (*).", "warning");
+        return;
+      }
+
+      if (!state.photoBase64) {
+        showToast("Harap upload foto bukti pengecekan.", "warning");
+        return;
+      }
+
+      el.btnSubmit.disabled = true;
+      el.btnSubmit.innerHTML = '<i data-lucide="loader-2" class="w-4 h-4 animate-spin"><' + '/i><span>Mengirim...<' + '/span>';
+      if (window.lucide) lucide.createIcons();
+
+      let driveUrl = "Tersimpan Lokal";
+
+      const payload = {
+        nama,
+        tanggal,
+        waktu,
+        unit,
+        area,
+        lokasiId,
+        lokasiLabel,
+        kondisi,
+        keterangan,
+        photoBase64: state.photoBase64,
+        photoName: state.photoName,
+        photoMime: state.photoMime
+      };
+
+      // Send to Google Apps Script (native HtmlService or external Web App URL)
+      let remoteError = "";
+      if (isNativeGas()) {
+        try {
+          const data = await runGasMethod("submitMonitoring", payload);
+          if (data && data.status === "ok") {
+            driveUrl = data.photoUrl || "Tersimpan di Google Drive";
+            if (Array.isArray(data.usedIds)) state.usedIds = data.usedIds;
+          } else {
+            throw new Error((data && data.message) || "Gagal menyimpan ke Apps Script");
+          }
+        } catch (err) {
+          remoteError = (err && err.message) ? err.message : "Koneksi ke server gagal.";
+        }
+      } else if (state.gasUrl && state.gasUrl.startsWith("https://")) {
+        try {
+          const res = await fetch(state.gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (data.status === "ok") {
+            driveUrl = data.photoUrl || "Tersimpan di Google Drive";
+            if (Array.isArray(data.usedIds)) {
+              state.usedIds = data.usedIds;
+            }
+          } else {
+            throw new Error(data.message || "Gagal menyimpan ke Apps Script");
+          }
+        } catch (err) {
+          remoteError = (err && err.message) ? err.message : "Koneksi ke Spreadsheet gagal.";
+        }
+      }
+
+      if (remoteError) {
+        el.btnSubmit.disabled = false;
+        el.btnSubmit.innerHTML = '<i data-lucide="send" class="w-4 h-4"><' + '/i><span>KIRIM SUBMIT<' + '/span>';
+        if (window.lucide) lucide.createIcons();
+        showToast("Gagal mengirim ke Spreadsheet: " + remoteError + " Periksa sinyal lalu coba kirim ulang.", "error");
+        return;
+      }
+
+      // Update Choice Limiter locally
+      if (!state.usedIds.includes(lokasiId)) {
+        state.usedIds.push(lokasiId);
+      }
+      safeSetStorage(STORAGE_KEYS.USED_IDS, state.usedIds);
+
+      // Save Log Entry locally
+      const logEntry = {
+        id: Date.now(),
+        nama,
+        tanggal,
+        waktu,
+        unit,
+        area,
+        lokasiId,
+        lokasiLabel,
+        kondisi,
+        keterangan,
+        photoUrl: driveUrl,
+        photoThumb: state.photoBase64
+      };
+      state.logs.unshift(logEntry);
+      safeSetStorage(STORAGE_KEYS.LOGS, state.logs);
+
+      el.btnSubmit.disabled = false;
+      el.btnSubmit.innerHTML = '<i data-lucide="send" class="w-4 h-4"><' + '/i><span>KIRIM SUBMIT<' + '/span>';
+      if (window.lucide) lucide.createIcons();
+
+      showToast("Berhasil disubmit! \"" + lokasiLabel + "\" telah dihapus dari daftar.", "success");
+      resetFormToInitial();
+    });
+
+    // ==================== SYNC WITH GOOGLE SHEETS ====================
+    async function syncFromGas(silent = false) {
+      if (!isNativeGas() && (!state.gasUrl || !state.gasUrl.startsWith("https://"))) {
+        if (!silent) showToast("URL Apps Script belum diatur di menu Admin.", "info");
+        return;
+      }
+      try {
+        const data = isNativeGas()
+          ? await runGasMethod("getStatus")
+          : await (await fetch(state.gasUrl + "?action=status")).json();
+        if (data.status === "ok" && Array.isArray(data.usedIds)) {
+          state.usedIds = data.usedIds;
+          safeSetStorage(STORAGE_KEYS.USED_IDS, state.usedIds);
+          updateSyncStatusUI();
+          if (el.inputUnit.value) updateAreaCounts(el.inputUnit.value);
+          const area = getSelectedArea();
+          if (el.inputUnit.value && area) populateLokasiDropdown(el.inputUnit.value, area);
+          if (!silent) showToast("Pilihan berhasil disinkronkan dari server.", "success");
+        }
+      } catch (err) {
+        if (!silent) showToast("Tidak dapat menyinkronkan ke Apps Script.", "error");
+      }
+    }
+
+    el.btnRefreshSync.addEventListener("click", () => syncFromGas(false));
+
+    // ==================== NAVIGATION & ADMIN VIEW ====================
+    function switchMainView(view) {
+      if (view === "form") {
+        el.formView.classList.remove("hidden");
+        el.adminView.classList.add("hidden");
+        el.btnViewForm.className = "px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200 transition";
+        el.btnViewAdmin.className = "px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition flex items-center gap-1.5";
+      } else {
+        el.formView.classList.add("hidden");
+        el.adminView.classList.remove("hidden");
+        el.btnViewAdmin.className = "px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-blue-50 text-blue-700 border border-blue-200 transition flex items-center gap-1.5";
+        el.btnViewForm.className = "px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition";
+        if (state.adminUnlocked) renderAdminDashboard();
+      }
+    }
+
+    el.btnViewForm.addEventListener("click", () => switchMainView("form"));
+    el.btnViewAdmin.addEventListener("click", () => switchMainView("admin"));
+
+    el.adminLoginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (el.inputAdminPin.value === state.adminPin) {
+        state.adminUnlocked = true;
+        el.inputAdminPin.value = "";
+        el.adminLoginCard.classList.add("hidden");
+        el.adminDashboard.classList.remove("hidden");
+        renderAdminDashboard();
+        showToast("Berhasil masuk ke Panel Admin.", "success");
+      } else {
+        showToast("PIN Admin salah.", "error");
+      }
+    });
+
+    el.btnAdminLogout.addEventListener("click", () => {
+      state.adminUnlocked = false;
+      el.adminDashboard.classList.add("hidden");
+      el.adminLoginCard.classList.remove("hidden");
+      switchMainView("form");
+    });
+
+    // Admin Tabs
+    document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.adminTab;
+        ["tabLogs", "tabSheets", "tabSettings"].forEach((id) => {
+          document.getElementById(id).classList.toggle("hidden", id !== target);
+        });
+        document.querySelectorAll(".admin-tab-btn").forEach((b) => {
+          const active = b.dataset.adminTab === target;
+          b.className = active
+            ? "admin-tab-btn pb-2.5 border-b-2 border-blue-600 text-blue-600 whitespace-nowrap"
+            : "admin-tab-btn pb-2.5 border-b-2 border-transparent text-slate-500 hover:text-slate-800 whitespace-nowrap";
+        });
+      });
+    });
+
+    function renderAdminDashboard() {
+      // Used chips
+      const allItems = getAllUnitItems();
+      const usedItems = allItems.filter((i) => state.usedIds.includes(i.id));
+      el.usedCountText.textContent = usedItems.length + " dari " + allItems.length + " unit sudah disubmit";
+
+      if (usedItems.length === 0) {
+        el.usedChoicesChips.innerHTML = '<span class="text-slate-400 italic">Belum ada unit yang disubmit.<' + '/span>';
+      } else {
+        el.usedChoicesChips.innerHTML = usedItems
+          .map((i) => '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700"><span class="font-semibold">' + escapeHtml(i.unit) + '<' + '/span> &bull; ' + escapeHtml(i.label) + '<' + '/span>')
+          .join("");
+      }
+
+      // Logs table
+      if (state.logs.length === 0) {
+        el.logsTableBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-slate-400">Belum ada data monitoring yang masuk.<' + '/td><' + '/tr>';
+      } else {
+        el.logsTableBody.innerHTML = state.logs
+          .map((log) => {
+            const badgeClass =
+              log.kondisi === "NORMAL"
+                ? "bg-emerald-100 text-emerald-700"
+                : log.kondisi === "ERROR"
+                ? "bg-red-100 text-red-700"
+                : "bg-amber-100 text-amber-800";
+            const photoCell =
+              log.photoUrl && log.photoUrl.startsWith("http")
+                ? "<a href=\"" + escapeHtml(log.photoUrl) + "\" target=\"_blank\" rel=\"noopener\" class=\"text-blue-600 hover:underline font-medium\">Buka Drive<" + "/a>"
+                : "<img src=\"" + log.photoThumb + "\" alt=\"Bukti\" class=\"w-10 h-10 object-cover rounded border border-slate-200\" />";
+
+            return '<tr class="hover:bg-slate-50"><td class="py-3 px-4 whitespace-nowrap text-slate-600">' + escapeHtml(log.tanggal) + '<br><span class="text-[11px] text-slate-400">' + escapeHtml(log.waktu) + '<' + '/span><' + '/td><td class="py-3 px-4 font-semibold text-slate-800">' + escapeHtml(log.nama) + '<' + '/td><td class="py-3 px-4 text-slate-700">' + escapeHtml(log.unit) + '<br><span class="text-[11px] text-slate-400">' + escapeHtml(log.area) + '<' + '/span><' + '/td><td class="py-3 px-4 text-slate-700 max-w-[200px]">' + escapeHtml(log.lokasiLabel) + '<div class="text-[11px] text-slate-400 truncate">' + escapeHtml(log.keterangan) + '<' + '/div><' + '/td><td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ' + badgeClass + '">' + escapeHtml(log.kondisi) + '<' + '/span><' + '/td><td class="py-3 px-4">' + photoCell + '<' + '/td><' + '/tr>';
+          })
+          .join("");
+      }
+
+      // Settings fields
+      el.inputGasUrl.value = state.gasUrl;
+      el.gasCodeBlock.textContent = GAS_CODE_TEMPLATE;
+      el.inputUnitCatalogJson.value = JSON.stringify(state.catalog, null, 2);
+    }
+
+    // Admin Reset Choice Limiter
+    el.btnResetAllChoices.addEventListener("click", () => {
+      openConfirmModal(
+        "Reset Ulang Pilihan?",
+        "Semua pilihan Kode Lokasi Area yang sudah disubmit akan dimunculkan kembali untuk semua responden.",
+        async () => {
+          state.usedIds = [];
+          safeSetStorage(STORAGE_KEYS.USED_IDS, []);
+
+          if (isNativeGas()) {
+            try {
+              await runGasMethod("resetChoices");
+            } catch (e) {
+              // ignore network error, local already reset
+            }
+          } else if (state.gasUrl && state.gasUrl.startsWith("https://")) {
+            try {
+              await fetch(state.gasUrl + "?action=reset");
+            } catch (e) {
+              // ignore network error, local already reset
+            }
+          }
+
+          updateSyncStatusUI();
+          renderAdminDashboard();
+          resetFormToInitial();
+          showToast("Choice Limiter berhasil direset ulang!", "success");
+        }
+      );
+    });
+
+    // Clear Local Logs
+    el.btnClearLogs.addEventListener("click", () => {
+      openConfirmModal("Hapus Riwayat Lokal?", "Data riwayat di browser ini akan dihapus (data di Google Sheets tidak terhapus).", () => {
+        state.logs = [];
+        safeSetStorage(STORAGE_KEYS.LOGS, []);
+        renderAdminDashboard();
+        showToast("Riwayat lokal dibersihkan.", "info");
+      });
+    });
+
+    // Export CSV
+    el.btnExportCsv.addEventListener("click", () => {
+      if (state.logs.length === 0) {
+        showToast("Tidak ada data untuk diexport.", "warning");
+        return;
+      }
+      const headers = ["Tanggal", "Waktu", "Nama", "Unit", "Area", "Kode Lokasi Area", "Kondisi", "Keterangan", "Link Foto"];
+      const rows = state.logs.map((l) => [
+        l.tanggal,
+        l.waktu,
+        l.nama,
+        l.unit,
+        l.area,
+        l.lokasiLabel,
+        l.kondisi,
+        l.keterangan,
+        l.photoUrl
+      ]);
+      const csv = [headers, ...rows]
+        .map((r) => r.map((cell) => '"' + String(cell || "").replace(/"/g, '""') + '"').join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mechanical_monitoring_" + new Date().toISOString().slice(0, 10) + ".csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("File CSV berhasil diunduh.", "success");
+    });
+
+    // Save GAS URL
+    el.btnSaveGasUrl.addEventListener("click", async () => {
+      const url = el.inputGasUrl.value.trim();
+      if (url && !url.startsWith("https://script.google.com/")) {
+        showToast("URL harus diawali https://script.google.com/", "warning");
+        return;
+      }
+      state.gasUrl = url;
+      safeSetStorage(STORAGE_KEYS.GAS_URL, url);
+      updateSyncStatusUI();
+      if (url) {
+        await syncFromGas(false);
+      } else {
+        showToast("Koneksi Apps Script dihapus (Mode Lokal).", "info");
+      }
+    });
+
+    // Copy GAS Code
+    el.btnCopyGasCode.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(GAS_CODE_TEMPLATE);
+        showToast("Kode Apps Script berhasil disalin!", "success");
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = GAS_CODE_TEMPLATE;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        showToast("Kode Apps Script berhasil disalin!", "success");
+      }
+    });
+
+    // Save Admin PIN
+    el.btnSavePin.addEventListener("click", () => {
+      const newPin = el.inputNewPin.value.trim();
+      if (newPin.length < 4) {
+        showToast("PIN minimal 4 karakter.", "warning");
+        return;
+      }
+      state.adminPin = newPin;
+      safeSetStorage(STORAGE_KEYS.ADMIN_PIN, newPin);
+      el.inputNewPin.value = "";
+      showToast("PIN Admin berhasil diperbarui.", "success");
+    });
+
+    // Save Unit Catalog JSON
+    el.btnSaveUnitCatalog.addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(el.inputUnitCatalogJson.value);
+        state.catalog = parsed;
+        safeSetStorage(STORAGE_KEYS.CATALOG, parsed);
+        updateSyncStatusUI();
+        showToast("Daftar unit berhasil disimpan.", "success");
+      } catch (err) {
+        showToast("Format JSON tidak valid. Periksa kembali tanda kurung/koma.", "error");
+      }
+    });
+
+    el.btnRestoreDefaultUnits.addEventListener("click", () => {
+      state.catalog = DEFAULT_UNIT_CATALOG;
+      safeSetStorage(STORAGE_KEYS.CATALOG, DEFAULT_UNIT_CATALOG);
+      el.inputUnitCatalogJson.value = JSON.stringify(DEFAULT_UNIT_CATALOG, null, 2);
+      updateSyncStatusUI();
+      showToast("Daftar unit dikembalikan ke default.", "info");
+    });
+
+    // ==================== INITIALIZATION ====================
+    function initApp() {
+      setDefaultDateTime();
+      updateSyncStatusUI();
+      if (isNativeGas() || state.gasUrl) syncFromGas(true);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
