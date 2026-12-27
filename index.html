@@ -324,7 +324,7 @@
         </div>
         <form id="adminLoginForm" class="space-y-3">
           <div>
-            <label for="inputAdminPin" class="block text-xs font-semibold text-slate-700 mb-1">PIN Admin (Default: 1234)</label>
+            <label for="inputAdminPin" class="block text-xs font-semibold text-slate-700 mb-1">PIN Admin</label>
             <input id="inputAdminPin" type="password" inputmode="numeric" placeholder="Masukkan PIN..." class="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20" />
           </div>
           <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold rounded-lg transition">
@@ -541,18 +541,26 @@
 
     // ==================== GOOGLE APPS SCRIPT TEMPLATE ====================
     const GAS_CODE_TEMPLATE = [
-      "// 1. Tempel kode ini di Code.gs (Google Sheets -> Extensions -> Apps Script)",
-      "// 2. Buat file HTML baru bernama \"index\" (klik + -> HTML), lalu tempel isi file HTML aplikasi ini.",
-      "// 3. Klik Deploy -> New deployment -> Web app -> Execute as: Me -> Who has access: Anyone.",
+      "// 1. Tempel kode ini di Kode.gs pada Google Apps Script Anda.",
+      "// 2. Klik Terapkan -> Kelola deployment -> ikon Pensil (Edit) -> Versi: Versi baru -> Terapkan.",
       "const SHEET_NAME = \"Monitoring\";",
       "const DRIVE_FOLDER_NAME = \"Mechanical_Monitoring_Photos\";",
+      "const SPREADSHEET_ID = \"1WUpqHWo_16yYci134tru04zcGVIymIrnXg6WC9K1BWA\";",
+      "const DEFAULT_ADMIN_PIN = \"1234\";",
+      "",
+      "function getAdminPin() {",
+      "  const props = PropertiesService.getScriptProperties();",
+      "  return props.getProperty(\"admin_pin\") || DEFAULT_ADMIN_PIN;",
+      "}",
       "",
       "function doGet(e) {",
       "  const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : \"\";",
-      "  if (action === \"reset\") return jsonOut(resetChoices());",
       "  if (action === \"status\") return jsonOut(getStatus());",
-      "",
-      "  return HtmlService.createHtmlOutputFromFile(\"index\")",
+      "  if (action === \"reset\") {",
+      "    const pin = (e.parameter && e.parameter.pin) ? String(e.parameter.pin) : \"\";",
+      "    return jsonOut(resetChoices(pin));",
+      "  }",
+      "  return HtmlService.createHtmlOutputFromFile(\"Index\")",
       "    .setTitle(\"MECHANICAL MONITORING\")",
       "    .addMetaTag(\"viewport\", \"width=device-width, initial-scale=1\")",
       "    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);",
@@ -564,7 +572,29 @@
       "  return { status: \"ok\", usedIds: usedIds };",
       "}",
       "",
-      "function resetChoices() {",
+      "function verifyPin(pin) {",
+      "  if (String(pin || \"\") === String(getAdminPin())) {",
+      "    return { status: \"ok\", valid: true };",
+      "  }",
+      "  return { status: \"error\", valid: false, message: \"PIN Admin salah.\" };",
+      "}",
+      "",
+      "function changePin(oldPin, newPin) {",
+      "  if (String(oldPin || \"\") !== String(getAdminPin())) {",
+      "    return { status: \"error\", message: \"Sesi Admin tidak valid. Silakan login ulang.\" };",
+      "  }",
+      "  const cleanNew = String(newPin || \"\").trim();",
+      "  if (cleanNew.length < 4) {",
+      "    return { status: \"error\", message: \"PIN baru minimal 4 karakter.\" };",
+      "  }",
+      "  PropertiesService.getScriptProperties().setProperty(\"admin_pin\", cleanNew);",
+      "  return { status: \"ok\", message: \"PIN Admin berhasil diperbarui untuk semua perangkat.\" };",
+      "}",
+      "",
+      "function resetChoices(pin) {",
+      "  if (String(pin || \"\") !== String(getAdminPin())) {",
+      "    return { status: \"error\", message: \"PIN Admin tidak valid. Reset ditolak.\" };",
+      "  }",
       "  const props = PropertiesService.getScriptProperties();",
       "  props.setProperty(\"used_ids\", JSON.stringify([]));",
       "  return { status: \"ok\", message: \"Pilihan berhasil direset\", usedIds: [] };",
@@ -584,23 +614,15 @@
       "      photoUrl = file.getUrl();",
       "    }",
       "",
-      "    const ss = SpreadsheetApp.openById(\"1WUpqHWo_16yYci134tru04zcGVIymIrnXg6WC9K1BWA\");",
+      "    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);",
       "    let sheet = ss.getSheetByName(SHEET_NAME);",
       "    if (!sheet) {",
       "      sheet = ss.insertSheet(SHEET_NAME);",
       "      sheet.appendRow([\"Timestamp\", \"Nama\", \"Tanggal\", \"Waktu\", \"Unit\", \"Area\", \"Kode Lokasi Area\", \"Kondisi\", \"Keterangan\", \"Link Foto GDrive\"]);",
       "    }",
       "    sheet.appendRow([",
-      "      new Date(),",
-      "      data.nama,",
-      "      data.tanggal,",
-      "      data.waktu,",
-      "      data.unit,",
-      "      data.area,",
-      "      data.lokasiLabel,",
-      "      data.kondisi,",
-      "      data.keterangan,",
-      "      photoUrl",
+      "      new Date(), data.nama, data.tanggal, data.waktu, data.unit,",
+      "      data.area, data.lokasiLabel, data.kondisi, data.keterangan, photoUrl",
       "    ]);",
       "",
       "    const usedIds = JSON.parse(props.getProperty(\"used_ids\") || \"[]\");",
@@ -618,7 +640,9 @@
       "function doPost(e) {",
       "  try {",
       "    const data = JSON.parse(e.postData.contents);",
-      "    if (data.action === \"reset\") return jsonOut(resetChoices());",
+      "    if (data.action === \"verifyPin\") return jsonOut(verifyPin(data.pin));",
+      "    if (data.action === \"changePin\") return jsonOut(changePin(data.oldPin, data.newPin));",
+      "    if (data.action === \"reset\") return jsonOut(resetChoices(data.pin));",
       "    return jsonOut(submitMonitoring(data));",
       "  } catch (err) {",
       "    return jsonOut({ status: \"error\", message: err.toString() });",
@@ -665,7 +689,7 @@
       usedIds: safeGetStorage(STORAGE_KEYS.USED_IDS, []),
       logs: safeGetStorage(STORAGE_KEYS.LOGS, []),
       gasUrl: DEFAULT_GAS_URL || safeGetStorage(STORAGE_KEYS.GAS_URL, ""),
-      adminPin: safeGetStorage(STORAGE_KEYS.ADMIN_PIN, "1234"),
+      activeAdminPin: "",
       catalog: safeGetStorage(STORAGE_KEYS.CATALOG, DEFAULT_UNIT_CATALOG),
       adminUnlocked: false,
       photoBase64: "",
@@ -841,11 +865,10 @@
       return typeof google !== "undefined" && google.script && google.script.run;
     }
 
-    function runGasMethod(fnName, arg) {
+    function runGasMethod(fnName, ...args) {
       return new Promise((resolve, reject) => {
         const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
-        if (arg !== undefined) runner[fnName](arg);
-        else runner[fnName]();
+        runner[fnName](...args);
       });
     }
 
@@ -1191,22 +1214,59 @@
     el.btnViewForm.addEventListener("click", () => switchMainView("form"));
     el.btnViewAdmin.addEventListener("click", () => switchMainView("admin"));
 
-    el.adminLoginForm.addEventListener("submit", (e) => {
+    el.adminLoginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (el.inputAdminPin.value === state.adminPin) {
-        state.adminUnlocked = true;
-        el.inputAdminPin.value = "";
-        el.adminLoginCard.classList.add("hidden");
-        el.adminDashboard.classList.remove("hidden");
-        renderAdminDashboard();
-        showToast("Berhasil masuk ke Panel Admin.", "success");
-      } else {
-        showToast("PIN Admin salah.", "error");
+      const enteredPin = el.inputAdminPin.value.trim();
+      if (!enteredPin) {
+        showToast("Masukkan PIN Admin terlebih dahulu.", "warning");
+        return;
+      }
+
+      const submitBtn = el.adminLoginForm.querySelector('button[type="submit"]');
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Memeriksa PIN...";
+      }
+
+      try {
+        let result = null;
+        if (isNativeGas()) {
+          result = await runGasMethod("verifyPin", enteredPin);
+        } else if (state.gasUrl && state.gasUrl.startsWith("https://")) {
+          const res = await fetch(state.gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "verifyPin", pin: enteredPin })
+          });
+          result = await res.json();
+        } else {
+          result = { status: "error", message: "URL Apps Script belum terhubung." };
+        }
+
+        if (result && result.status === "ok" && result.valid) {
+          state.adminUnlocked = true;
+          state.activeAdminPin = enteredPin;
+          el.inputAdminPin.value = "";
+          el.adminLoginCard.classList.add("hidden");
+          el.adminDashboard.classList.remove("hidden");
+          renderAdminDashboard();
+          showToast("Berhasil masuk ke Panel Admin.", "success");
+        } else {
+          showToast((result && result.message) || "PIN Admin salah.", "error");
+        }
+      } catch (err) {
+        showToast("Gagal memverifikasi PIN ke server. Periksa koneksi & pastikan Kode.gs sudah diperbarui.", "error");
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Masuk Panel Admin";
+        }
       }
     });
 
     el.btnAdminLogout.addEventListener("click", () => {
       state.adminUnlocked = false;
+      state.activeAdminPin = "";
       el.adminDashboard.classList.add("hidden");
       el.adminLoginCard.classList.remove("hidden");
       switchMainView("form");
@@ -1276,27 +1336,33 @@
         "Reset Ulang Pilihan?",
         "Semua pilihan Kode Lokasi Area yang sudah disubmit akan dimunculkan kembali untuk semua responden.",
         async () => {
-          state.usedIds = [];
-          safeSetStorage(STORAGE_KEYS.USED_IDS, []);
-
-          if (isNativeGas()) {
-            try {
-              await runGasMethod("resetChoices");
-            } catch (e) {
-              // ignore network error, local already reset
+          try {
+            let result = null;
+            if (isNativeGas()) {
+              result = await runGasMethod("resetChoices", state.activeAdminPin);
+            } else if (state.gasUrl && state.gasUrl.startsWith("https://")) {
+              const res = await fetch(state.gasUrl, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ action: "reset", pin: state.activeAdminPin })
+              });
+              result = await res.json();
             }
-          } else if (state.gasUrl && state.gasUrl.startsWith("https://")) {
-            try {
-              await fetch(state.gasUrl + "?action=reset");
-            } catch (e) {
-              // ignore network error, local already reset
+            if (result && result.status !== "ok") {
+              showToast(result.message || "Reset ditolak oleh server.", "error");
+              return;
             }
+          } catch (e) {
+            showToast("Gagal mereset di server. Periksa koneksi internet.", "error");
+            return;
           }
 
+          state.usedIds = [];
+          safeSetStorage(STORAGE_KEYS.USED_IDS, []);
           updateSyncStatusUI();
           renderAdminDashboard();
           resetFormToInitial();
-          showToast("Choice Limiter berhasil direset ulang!", "success");
+          showToast("Choice Limiter berhasil direset ulang untuk semua pengguna!", "success");
         }
       );
     });
@@ -1376,17 +1442,40 @@
       }
     });
 
-    // Save Admin PIN
-    el.btnSavePin.addEventListener("click", () => {
+    // Save Admin PIN (global on Google Apps Script server)
+    el.btnSavePin.addEventListener("click", async () => {
       const newPin = el.inputNewPin.value.trim();
       if (newPin.length < 4) {
         showToast("PIN minimal 4 karakter.", "warning");
         return;
       }
-      state.adminPin = newPin;
-      safeSetStorage(STORAGE_KEYS.ADMIN_PIN, newPin);
-      el.inputNewPin.value = "";
-      showToast("PIN Admin berhasil diperbarui.", "success");
+      el.btnSavePin.disabled = true;
+      el.btnSavePin.textContent = "Menyimpan...";
+      try {
+        let result = null;
+        if (isNativeGas()) {
+          result = await runGasMethod("changePin", state.activeAdminPin, newPin);
+        } else if (state.gasUrl && state.gasUrl.startsWith("https://")) {
+          const res = await fetch(state.gasUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "changePin", oldPin: state.activeAdminPin, newPin: newPin })
+          });
+          result = await res.json();
+        }
+        if (result && result.status === "ok") {
+          state.activeAdminPin = newPin;
+          el.inputNewPin.value = "";
+          showToast("PIN Admin berhasil diubah secara global! Semua perangkat wajib memakai PIN baru.", "success");
+        } else {
+          showToast((result && result.message) || "Gagal mengubah PIN di server.", "error");
+        }
+      } catch (err) {
+        showToast("Gagal terhubung ke server untuk menyimpan PIN.", "error");
+      } finally {
+        el.btnSavePin.disabled = false;
+        el.btnSavePin.textContent = "Simpan PIN";
+      }
     });
 
     // Save Unit Catalog JSON
